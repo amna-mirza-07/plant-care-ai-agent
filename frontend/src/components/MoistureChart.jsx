@@ -13,7 +13,11 @@ import {
 import { Droplets, Loader2 } from 'lucide-react';
 import { usePlantCare } from '../hooks/usePlantCare';
 
-const timeframes = ['24H', '7D', 'ALL'];
+const timeframes = [
+  { key: '24H', label: 'Today' },
+  { key: '7D', label: 'This week' },
+  { key: 'ALL', label: 'All' },
+];
 
 function formatChartTime(isoString, index) {
   if (!isoString) return `#${index + 1}`;
@@ -35,13 +39,14 @@ function CustomTooltip({ active, payload }) {
     <div className="rounded-xl border border-emerald-100 bg-white px-3.5 py-2.5 shadow-lg">
       <p className="text-xs font-semibold text-slate-800">{point.time}</p>
       <p className="mt-1 text-xs text-emerald-700">
-        Soil Moisture: <strong>{point.moisture}%</strong>
+        Soil wetness: <strong>{point.moisture}%</strong>
       </p>
       <p className="text-[11px] text-slate-500">
-        Target: {point.optimalMin}–{point.optimalMax}% • Temp: {point.temp}°C
+        Happy range: {point.optimalMin}–{point.optimalMax}% • Room warmth:{' '}
+        {point.temp}°C
       </p>
-      <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
-        Source: {point.source || 'real'}
+      <p className="mt-0.5 text-[10px] font-medium text-slate-400">
+        {point.source === 'simulated' ? 'Practice check-in' : 'Saved check-in'}
       </p>
     </div>
   );
@@ -101,29 +106,29 @@ export default function MoistureChart({ plant, readings: propReadings }) {
               <Droplets className="h-4 w-4" />
             </span>
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              Soil Moisture Trend
+              How wet has the soil been?
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Tracking <strong>{plant.name}</strong> • Optimal range{' '}
+            History for <strong>{plant.name}</strong> • Happy range{' '}
             {plant.optimalMoisture[0]}%–{plant.optimalMoisture[1]}% ({data.length}{' '}
-            readings)
+            check-ins)
           </p>
         </div>
 
         <div className="inline-flex rounded-xl border border-emerald-100 bg-[#f5f8f6] p-1">
           {timeframes.map((tf) => (
             <button
-              key={tf}
+              key={tf.key}
               type="button"
-              onClick={() => setRange(tf)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                range === tf
+              onClick={() => setRange(tf.key)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                range === tf.key
                   ? 'bg-forest-800 text-white shadow-sm'
                   : 'text-slate-600 hover:text-forest-900'
               }`}
             >
-              {tf}
+              {tf.label}
             </button>
           ))}
         </div>
@@ -132,16 +137,16 @@ export default function MoistureChart({ plant, readings: propReadings }) {
       {isLoading ? (
         <div className="flex h-64 items-center justify-center gap-2 text-xs text-slate-500 sm:h-72">
           <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-          Loading sensor readings...
+          Loading soil history...
         </div>
       ) : data.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] text-center sm:h-72">
+        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] px-4 text-center sm:h-72">
           <Droplets className="h-7 w-7 text-emerald-500" />
           <p className="mt-2 text-sm font-semibold text-slate-800">
-            No sensor readings yet
+            No soil history yet
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Water the plant or record a sensor reading to populate moisture trends.
+            Give your plant a drink or check back later to see how the soil dries over time.
           </p>
         </div>
       ) : (

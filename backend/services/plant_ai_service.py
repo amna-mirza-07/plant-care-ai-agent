@@ -14,8 +14,8 @@ from services.groq_service import GroqService, GroqServiceError
 from services.validation import ValidationError
 
 AUTHORITATIVE_DISCLAIMER = (
-    "Explanations are generated from stored sensor telemetry and authoritative Python agent "
-    "decisions. AI summaries never override agent rules or trigger automated watering."
+    "These tips are based on your plant's saved soil checks and care notes. "
+    "Suggestions never water your plants automatically."
 )
 
 MAX_CHAT_MESSAGE_CHARS = 1000
@@ -264,14 +264,14 @@ class PlantAIService:
                 t_min, t_max = p["target_range"]
                 if p["moisture"] < t_min:
                     recs.append(
-                        f"Water {p['name']} ({p['moisture']}% moisture is below {t_min}% minimum)."
+                        f"Give {p['name']} some water — the soil is at {p['moisture']}% (likes {t_min}% or higher)."
                     )
                 elif p["moisture"] > t_max:
                     recs.append(
-                        f"Hold watering for {p['name']} ({p['moisture']}% exceeds {t_max}% target)."
+                        f"Hold off on watering {p['name']} for now — the soil is already plenty damp ({p['moisture']}%)."
                     )
             if not recs:
-                recs.append("All monitored plants are currently within target moisture ranges.")
+                recs.append("All of your plants have plenty of moisture right now.")
             return recs
 
         p = context["plant"]
@@ -281,29 +281,29 @@ class PlantAIService:
 
         if sr.get("action") == "water" or mb.get("action") == "water":
             recs.append(
-                f"Water {p['name']} to restore moisture toward {p['target_moisture_min']}–{p['target_moisture_max']}%."
+                f"Give {p['name']} a drink so the soil reaches {p['target_moisture_min']}–{p['target_moisture_max']}%."
             )
         elif p["moisture"] > p["target_moisture_max"]:
             recs.append(
-                f"Hold watering for {p['name']} until moisture drops below {p['target_moisture_max']}%."
+                f"Wait before watering {p['name']} again until the soil dries below {p['target_moisture_max']}%."
             )
         else:
             recs.append(
-                f"Maintain current schedule for {p['name']}; moisture ({p['moisture']}%) is within target."
+                f"Keep doing what you're doing for {p['name']} — the soil ({p['moisture']}%) feels just right."
             )
 
         if mb.get("predicted_moisture") is not None:
             recs.append(
-                f"Re-check moisture in {mb.get('prediction_horizon', 3)} hours "
-                f"(projected: {mb['predicted_moisture']}%)."
+                f"Check the soil again in about {mb.get('prediction_horizon', 3)} hours "
+                f"(it may dry down to around {mb['predicted_moisture']}%)."
             )
 
         open_alerts = [a for a in context.get("alerts", []) if not a.get("is_resolved")]
         if open_alerts:
-            recs.append(f"Review active alert: {open_alerts[0]['message']}")
+            recs.append(f"Quick reminder: {open_alerts[0]['message']}")
         else:
             recs.append(
-                f"Keep {p['location']} near {p['temperature']}°C with ~{p['light_hours']}h light/day."
+                f"Keep {p['name']} in {p['location']} around {p['temperature']}°C with roughly {p['light_hours']} hours of light."
             )
         return recs
 
@@ -317,37 +317,42 @@ class PlantAIService:
 
         if p["moisture"] < p["target_moisture_min"]:
             condition_summary = (
-                f"{p['name']} ({p['species'] if 'species' in p else p['scientific_name'] or p['plant_type']}) "
-                f"in {p['location']} is at {p['moisture']}% moisture, below its {p['target_moisture_min']}–{p['target_moisture_max']}% target."
+                f"{p['name']} in {p['location']} is getting dry — the soil is at {p['moisture']}%, "
+                f"below its happy range of {p['target_moisture_min']}–{p['target_moisture_max']}%."
             )
-            risk_note = "Primary risk is dehydration stress if moisture continues declining."
+            risk_note = "If the soil dries out more, the leaves may start to droop."
         elif p["moisture"] > p["target_moisture_max"]:
             condition_summary = (
-                f"{p['name']} in {p['location']} is at {p['moisture']}% moisture, above its "
-                f"{p['target_moisture_min']}–{p['target_moisture_max']}% target."
+                f"{p['name']} in {p['location']} already has plenty of water ({p['moisture']}%), "
+                f"which is above its {p['target_moisture_min']}–{p['target_moisture_max']}% comfort range."
             )
-            risk_note = "Primary risk is overwatering or root hypoxia if watered again prematurely."
+            risk_note = "Watering again too soon can leave the roots sitting in soggy soil."
         else:
             condition_summary = (
-                f"{p['name']} in {p['location']} is currently {p['status']} at {p['moisture']}% moisture "
-                f"(target {p['target_moisture_min']}–{p['target_moisture_max']}%), {p['temperature']}°C, and {p['light_hours']}h daily light."
+                f"{p['name']} in {p['location']} looks happy! The soil is {p['moisture']}% damp "
+                f"(happy range {p['target_moisture_min']}–{p['target_moisture_max']}%), "
+                f"the room is {p['temperature']}°C, and it gets about {p['light_hours']} hours of light."
             )
             risk_note = (
-                f"Projected {mb.get('prediction_horizon', 3)}h moisture is {mb.get('predicted_moisture')}%"
+                f"Over the next {mb.get('prediction_horizon', 3)} hours, soil wetness is likely to settle near {mb.get('predicted_moisture')}%"
                 if mb.get("predicted_moisture") is not None
-                else "No immediate moisture threshold breach detected."
+                else "No watering problems expected right now."
             )
 
         alert_note = (
-            f" Active alert: {open_alerts[0]['message']}"
+            f" Reminder: {open_alerts[0]['message']}"
             if open_alerts
-            else " There are no unresolved alerts."
+            else " Everything looks calm with no open reminders."
         )
-        agent_note = (
-            f" Authoritative decisions: Simple Reflex recommends '{sr.get('action')}', "
-            f"and Model-Based Reflex recommends '{mb.get('action')}'."
+        next_step = (
+            "give it a drink soon"
+            if mb.get("action") == "water" or sr.get("action") == "water"
+            else "hold off on watering"
+            if mb.get("action") == "hold" or sr.get("action") == "hold"
+            else "keep your current routine"
         )
-        prefix = f"Regarding '{focus_question}': " if focus_question else ""
+        agent_note = f" Overall care suggestion: {next_step}."
+        prefix = f"About your question ('{focus_question}'): " if focus_question else ""
 
         return {
             "answer": f"{prefix}{condition_summary} {risk_note}.{alert_note}{agent_note}".replace("..", "."),
@@ -361,19 +366,23 @@ class PlantAIService:
         sr = context["simple_reflex_decision"]
         mb = context["model_based_decision"]
 
+        def _action_phrase(action: str | None) -> str:
+            if action == "water":
+                return "watering soon"
+            if action == "hold":
+                return "waiting before watering"
+            return "keeping things as they are"
+
         parts = [
-            f"Decision explanation for {p['name']} (observed moisture {p['moisture']}%, target {p['target_moisture_min']}–{p['target_moisture_max']}%):"
+            f"Here is why we suggested this for {p['name']} (soil is currently {p['moisture']}% damp, happy range {p['target_moisture_min']}–{p['target_moisture_max']}%):"
         ]
         if agent_type in (None, "simple_reflex"):
             parts.append(
-                f"Simple Reflex selected '{sr.get('action')}' because {sr.get('reason')}"
+                f"Checking today's soil wetness points to {_action_phrase(sr.get('action'))}: {sr.get('reason')}"
             )
         if agent_type in (None, "model_based"):
             parts.append(
-                f"Model-Based Reflex selected '{mb.get('action')}' "
-                f"(loss rate={mb.get('estimated_loss_rate')}%/hr, "
-                f"predicted {mb.get('prediction_horizon', 3)}h={mb.get('predicted_moisture')}%) "
-                f"because {mb.get('reason')}"
+                f"Looking at how fast the soil has been drying (about {mb.get('estimated_loss_rate')}% per hour, heading toward {mb.get('predicted_moisture')}% in {mb.get('prediction_horizon', 3)} hours) points to {_action_phrase(mb.get('action'))}."
             )
 
         return {
@@ -390,16 +399,16 @@ class PlantAIService:
             ]
             if needy:
                 needy_text = "; ".join(
-                    f"{p['name']} ({p['moisture']}%, {p['status']})" for p in needy
+                    f"{p['name']} ({p['moisture']}% damp)" for p in needy
                 )
                 answer = (
-                    f"Based on stored greenhouse telemetry across {context['total_plants']} plants "
-                    f"(avg moisture {context['average_moisture']}%), plants needing attention: {needy_text}."
+                    f"Out of your {context['total_plants']} plants (average soil wetness {context['average_moisture']}%), "
+                    f"these ones could use a look today: {needy_text}."
                 )
             else:
                 answer = (
-                    f"All {context['total_plants']} monitored plants are currently Healthy "
-                    f"with an average moisture of {context['average_moisture']}%."
+                    f"All {context['total_plants']} of your plants are doing great right now, "
+                    f"with an average soil wetness of {context['average_moisture']}%."
                 )
             return {
                 "answer": answer,
@@ -415,11 +424,13 @@ class PlantAIService:
         history: list[dict[str, str]] | None = None,
     ) -> tuple[dict[str, Any] | None, str | None]:
         system_prompt = (
-            "You are a grounded Plant Care AI explainer. "
-            "ONLY state facts, readings, species, alerts, and agent decisions present in the provided JSON context. "
-            "NEVER invent sensor readings, claim unperformed watering actions, or override the Python agents. "
+            "You are a warm, friendly Plant Helper talking to an everyday beginner gardener. "
+            "Use simple, clear, everyday English — avoid technical, AI, or database jargon "
+            "(never say 'Simple Reflex', 'Model-Based', 'telemetry', 'SQLite', 'hypoxia', or 'authoritative agent'). "
+            "ONLY state facts, readings, plant names, reminders, and care status present in the provided JSON context. "
+            "NEVER invent readings or claim a plant was watered if it was not. "
             "Respond strictly as a JSON object with keys: "
-            '"answer" (string, concise and clear) and "recommendations" (array of 2 to 4 short action strings).'
+            '"answer" (string, friendly and easy to follow) and "recommendations" (array of 2 to 4 short, practical tips).'
         )
         messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
         if history:

@@ -31,34 +31,32 @@ export default function SmartInsights() {
       plants.reduce((sum, p) => sum + p.healthScore, 0) / plants.length
     );
 
-    const list = [
+    return [
       {
         id: 'ins-driest',
-        title: `Lowest Moisture Zone: ${driest.name}`,
-        metric: `${driest.moisture}% moisture`,
-        description: `${driest.location} — target range is ${driest.optimalMoisture[0]}–${driest.optimalMoisture[1]}% (${driest.status}).`,
+        title: `Thirstiest plant right now: ${driest.name}`,
+        metric: `${driest.moisture}% damp`,
+        description: `Kept in ${driest.location} — likes soil between ${driest.optimalMoisture[0]}% and ${driest.optimalMoisture[1]}%.`,
         trend: driest.moisture < driest.optimalMoisture[0] ? 'warn' : 'good',
       },
       {
         id: 'ins-health',
-        title: 'Collection Vitality Index',
-        metric: `${avgHealth}/100 avg`,
-        description: `${stats.healthy} of ${stats.total} plants are currently Healthy with ${stats.avgMoisture}% average soil moisture.`,
+        title: 'How your whole garden feels',
+        metric: `${avgHealth}/100 score`,
+        description: `${stats.healthy} of ${stats.total} plants are doing great, with ${stats.avgMoisture}% average soil wetness.`,
         trend: 'good',
       },
       {
         id: 'ins-alerts',
-        title: 'Alerts & Care Telemetry',
-        metric: `${openAlerts.length} open • ${careActions.length} actions`,
+        title: 'Care notes & reminders',
+        metric: `${openAlerts.length} to check • ${careActions.length} done`,
         description:
           openAlerts.length > 0
-            ? `Active alert: ${openAlerts[0].message}`
-            : 'No unresolved moisture alerts across your monitored zones.',
+            ? `Next up: ${openAlerts[0].message}`
+            : 'No overdue plant reminders right now.',
         trend: openAlerts.length > 0 ? 'warn' : 'up',
       },
     ];
-
-    return list;
   }, [plants, alerts, careActions, stats]);
 
   return (
@@ -75,10 +73,10 @@ export default function SmartInsights() {
           </span>
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              Smart Insights
+              Helpful garden notes
             </h2>
             <p className="text-xs text-slate-500">
-              Computed from live backend telemetry
+              Quick highlights from your plants
             </p>
           </div>
         </div>
@@ -87,10 +85,10 @@ export default function SmartInsights() {
       {insights.length === 0 ? (
         <div className="rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">
-            No insights available yet
+            No garden notes yet
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Add plants to generate live telemetry insights.
+            Add your first plant to start seeing helpful highlights here.
           </p>
         </div>
       ) : (

@@ -8,15 +8,26 @@ const api = axios.create({
   },
 });
 
-export function getApiErrorMessage(error, fallback = 'Request failed. Please try again.') {
-  if (error?.response?.data?.error) {
-    return error.response.data.error;
-  }
+export function getApiErrorMessage(
+  error,
+  fallback = "Something didn't go through. Please try again."
+) {
   if (error?.code === 'ECONNABORTED') {
-    return 'Request timed out while contacting the backend server.';
+    return 'That took a little too long. Please try again in a moment.';
   }
-  if (error?.message) {
-    return error.message;
+  if (!error?.response) {
+    return "We couldn't reach your garden app right now. Please make sure it's running and try again.";
+  }
+  const status = error.response.status;
+  const serverMessage = error.response.data?.error;
+  if (status === 404) {
+    return "We couldn't find that plant or item anymore.";
+  }
+  if (status >= 500) {
+    return 'Something went wrong on our side. Please try again in a moment.';
+  }
+  if (typeof serverMessage === 'string' && serverMessage.trim()) {
+    return serverMessage;
   }
   return fallback;
 }

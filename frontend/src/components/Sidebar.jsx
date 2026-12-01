@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -13,12 +14,12 @@ import {
 import { usePlantCare } from '../hooks/usePlantCare';
 
 const navItems = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/', label: 'My Garden', icon: LayoutDashboard, end: true },
   { to: '/plants', label: 'My Plants', icon: Leaf },
-  { to: '/plant-details', label: 'Plant Details', icon: FileSearch },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/assistant', label: 'AI Assistant', icon: Bot },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/plant-details', label: 'Plant Checkup', icon: FileSearch },
+  { to: '/analytics', label: "Garden's Progress", icon: BarChart3 },
+  { to: '/assistant', label: 'Ask Plant Helper', icon: Bot },
+  { to: '/settings', label: 'Reminders & Settings', icon: Settings },
 ];
 
 function SidebarContent({ onClose }) {
@@ -36,8 +37,8 @@ function SidebarContent({ onClose }) {
               <p className="text-base font-semibold tracking-tight text-white">
                 PlantCare
               </p>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-300/80">
-                AI Agent Suite
+              <p className="text-[11px] font-medium tracking-wide text-emerald-300/85">
+                Your Friendly Plant Guide
               </p>
             </div>
           </div>
@@ -46,8 +47,8 @@ function SidebarContent({ onClose }) {
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close navigation"
-              className="rounded-lg p-1.5 text-emerald-100/70 transition hover:bg-white/10 hover:text-white lg:hidden"
+              aria-label="Close menu"
+              className="rounded-lg p-1.5 text-emerald-100/70 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 lg:hidden"
             >
               <X className="h-5 w-5" />
             </button>
@@ -55,10 +56,10 @@ function SidebarContent({ onClose }) {
         </div>
 
         <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-200/50">
-          Workspace
+          Garden Menu
         </p>
 
-        <nav className="space-y-1.5">
+        <nav aria-label="Primary garden navigation" className="space-y-1.5">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -66,7 +67,7 @@ function SidebarContent({ onClose }) {
               end={end}
               onClick={onClose}
               className={({ isActive }) =>
-                `group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                `group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-emerald-400/60 ${
                   isActive
                     ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/30 shadow-sm'
                     : 'text-emerald-100/75 hover:bg-white/5 hover:text-white'
@@ -90,7 +91,7 @@ function SidebarContent({ onClose }) {
                       {stats.total}
                     </span>
                   )}
-                  {label === 'AI Assistant' && (
+                  {label === 'Ask Plant Helper' && (
                     <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                   )}
                 </>
@@ -104,23 +105,22 @@ function SidebarContent({ onClose }) {
         <div className="mb-2 flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            Agent Online
-          </span>
-          <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
-            Live Sim
+            Plant Helper Ready
           </span>
         </div>
-        <p className="text-xs leading-relaxed text-emerald-100/75">
-          Monitoring {stats.total} plant zones • {stats.alerts} active care{' '}
-          {stats.alerts === 1 ? 'alert' : 'alerts'}.
+        <p className="text-xs leading-relaxed text-emerald-100/80">
+          Looking after {stats.total} {stats.total === 1 ? 'plant' : 'plants'} •{' '}
+          {stats.alerts === 0
+            ? 'everyone looks happy.'
+            : `${stats.alerts} ${stats.alerts === 1 ? 'needs' : 'need'} a quick check.`}
         </p>
         <NavLink
           to="/assistant"
           onClick={onClose}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-forest-950 transition hover:bg-emerald-400"
+          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-forest-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
         >
           <Bot className="h-3.5 w-3.5" />
-          Ask Care Agent
+          Ask Plant Helper
         </NavLink>
       </div>
     </div>
@@ -128,19 +128,33 @@ function SidebarContent({ onClose }) {
 }
 
 export default function Sidebar({ mobileOpen, onClose }) {
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onClose]);
+
   return (
     <>
-      {/* Desktop persistent sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">
           <SidebarContent />
         </div>
       </aside>
 
-      {/* Mobile / Tablet drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 z-50 flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Garden navigation menu"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

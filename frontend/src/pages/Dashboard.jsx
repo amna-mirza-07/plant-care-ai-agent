@@ -44,9 +44,7 @@ export default function Dashboard() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-slate-500">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-        <p className="text-sm font-medium">
-          Connecting to Plant Care backend...
-        </p>
+        <p className="text-sm font-medium">Opening your garden...</p>
       </div>
     );
   }
@@ -54,7 +52,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm text-rose-800"
+        >
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>{error}</span>
@@ -62,10 +63,10 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => refreshAll()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Retry
+            Try Again
           </button>
         </div>
       )}
@@ -80,32 +81,32 @@ export default function Dashboard() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-emerald-200">
             <Sprout className="h-3.5 w-3.5" />
-            Smart Botanical Command Center
+            Your Personal Garden
           </span>
           <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
-            Good morning, Gardener
+            Welcome to your garden
           </h1>
           <p className="mt-1 text-sm text-emerald-100/85">
-            {stats.healthy} of {stats.total} plants are thriving today.{' '}
+            {stats.healthy} of {stats.total} plants are doing great today.{' '}
             {stats.alerts > 0
-              ? `${stats.alerts} active alert${stats.alerts > 1 ? 's' : ''} queued.`
-              : 'All moisture levels are within optimal targets.'}
+              ? `${stats.alerts} ${stats.alerts === 1 ? 'plant needs' : 'plants need'} a little care.`
+              : 'Every plant looks comfortable right now.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/plants"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-emerald-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/60"
           >
-            View All Plants
+            See All My Plants
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             to="/assistant"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/35 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-500/30"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/35 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-500/30 focus:outline-none focus:ring-2 focus:ring-emerald-300/60"
           >
-            Ask AI Agent
+            Ask Plant Helper
           </Link>
         </div>
       </motion.section>
@@ -113,39 +114,39 @@ export default function Dashboard() {
       {/* Stat Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Plants"
+          title="Plants in your garden"
           value={stats.total}
-          subtitle="Persisted in SQLite"
-          trend={stats.total > 0 ? 'Synced' : 'Empty'}
+          subtitle="Saved in your collection"
+          trend={stats.total > 0 ? 'Growing' : 'Empty'}
           icon={Leaf}
           tone="emerald"
           delay={0}
         />
         <StatCard
-          title="Healthy Plants"
+          title="Happy & healthy"
           value={`${stats.healthy} / ${stats.total}`}
-          subtitle="Optimal vitality score"
-          trend={`${healthyPct}% healthy`}
+          subtitle="Looking good today"
+          trend={`${healthyPct}% happy`}
           icon={HeartHandshake}
           tone="teal"
           delay={0.05}
         />
         <StatCard
-          title="Average Moisture"
+          title="How wet is the soil?"
           value={`${stats.avgMoisture}%`}
-          subtitle="Across monitored plants"
-          trend={stats.avgMoisture >= 40 ? 'Balanced' : 'Dry'}
+          subtitle="Average across your plants"
+          trend={stats.avgMoisture >= 40 ? 'Just right' : 'A bit dry'}
           icon={Droplets}
           tone="sky"
           delay={0.1}
         />
         <StatCard
-          title="Active Alerts"
+          title="Your plant needs attention"
           value={stats.alerts}
           subtitle={
-            stats.alerts > 0 ? 'Care action queued' : 'No pending alerts'
+            stats.alerts > 0 ? 'Easy care tips ready' : 'All caught up'
           }
-          trend={stats.alerts > 0 ? 'Action needed' : 'All clear'}
+          trend={stats.alerts > 0 ? 'Check today' : 'All good'}
           icon={AlertTriangle}
           tone="amber"
           delay={0.15}
@@ -156,23 +157,21 @@ export default function Dashboard() {
         <section className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center shadow-card">
           <Leaf className="mx-auto h-9 w-9 text-emerald-500" />
           <h2 className="mt-3 text-base font-bold text-slate-900">
-            No plants in your greenhouse yet
+            No plants in your garden yet
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Add your first plant to start tracking moisture telemetry and AI care
-            recommendations.
+            Add your first plant to start getting simple watering reminders and friendly care tips.
           </p>
           <Link
             to="/plants"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-forest-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-forest-700"
           >
-            Go to My Plants
+            Add Your First Plant
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </section>
       ) : (
         <>
-          {/* Featured Overview + Moisture Chart + AI Recommendations */}
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <PlantOverview
@@ -194,22 +193,21 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {/* Plant Cards Grid */}
           <section>
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  My Plant Collection
+                  All Your Plants
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Live moisture readings and quick care controls
+                  Check soil wetness and give any plant water in one click
                 </p>
               </div>
               <Link
                 to="/plants"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 transition hover:text-emerald-900"
               >
-                Manage all
+                Manage plants
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -229,7 +227,6 @@ export default function Dashboard() {
         </>
       )}
 
-      {/* Activity Feed & Smart Insights */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ActivityFeed activities={activities} />
         <SmartInsights />

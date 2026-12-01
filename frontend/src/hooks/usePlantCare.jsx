@@ -25,8 +25,19 @@ import {
 
 const PlantCareContext = createContext(null);
 
+export const FRIENDLY_STATUS_MAP = {
+  Healthy: 'Doing great',
+  'Needs Water': 'Thirsty',
+  Attention: 'Needs a look',
+  Critical: 'Needs care soon',
+};
+
+export function getFriendlyStatus(status) {
+  return FRIENDLY_STATUS_MAP[status] || status || 'Doing great';
+}
+
 function formatRelativeTime(isoString) {
-  if (!isoString) return 'Not recorded';
+  if (!isoString) return 'Not yet logged';
   const ts = Date.parse(isoString);
   if (Number.isNaN(ts)) return 'Recently';
   const diffMs = Date.now() - ts;
@@ -41,9 +52,9 @@ function formatRelativeTime(isoString) {
 
 function computeNextWatering(lastWateredIso, wateringFrequencyDays = 5, status = 'Healthy') {
   if (status === 'Needs Water') return 'Today';
-  if (!lastWateredIso) return `Every ${wateringFrequencyDays}d`;
+  if (!lastWateredIso) return `Every ${wateringFrequencyDays} days`;
   const lastTs = Date.parse(lastWateredIso);
-  if (Number.isNaN(lastTs)) return `Every ${wateringFrequencyDays}d`;
+  if (Number.isNaN(lastTs)) return `Every ${wateringFrequencyDays} days`;
   const nextTs = lastTs + wateringFrequencyDays * 86400000;
   const diffDays = Math.ceil((nextTs - Date.now()) / 86400000);
   if (diffDays <= 0) return 'Today';
@@ -58,20 +69,21 @@ function normalizePlant(raw) {
   const lightHours = Number(raw.light_hours ?? 5);
   const freq = Number(raw.watering_frequency ?? 5);
 
-  let notes = `Moisture is ${moisture}% (target ${tMin}–${tMax}%).`;
+  let notes = `Soil is ${moisture}% damp — right in its happy range (${tMin}–${tMax}%).`;
   if (raw.status === 'Needs Water') {
-    notes = `Moisture (${moisture}%) is below target minimum (${tMin}%). Watering recommended.`;
+    notes = `Soil is getting dry (${moisture}%). A good drink will help it perk up!`;
   } else if (raw.status === 'Attention') {
-    notes = `Moisture (${moisture}%) is outside optimal band (${tMin}–${tMax}%). Check microclimate.`;
+    notes = `Soil wetness (${moisture}%) is outside its favorite range (${tMin}–${tMax}%). Worth a quick check.`;
   }
 
   return {
     id: raw.id,
     name: raw.name,
-    scientificName: raw.scientific_name || raw.plant_type || 'Botanical specimen',
-    plantType: raw.plant_type || 'Tropical',
+    scientificName: raw.scientific_name || raw.plant_type || 'Houseplant',
+    plantType: raw.plant_type || 'Houseplant',
     location: raw.location,
     status: raw.status || 'Healthy',
+    friendlyStatus: getFriendlyStatus(raw.status || 'Healthy'),
     healthScore: Number(raw.health_score ?? 90),
     moisture,
     optimalMoisture: [tMin, tMax],
@@ -79,13 +91,18 @@ function normalizePlant(raw) {
     targetMoistureMax: tMax,
     temperature: Number(raw.temperature ?? 22),
     lightHours,
-    lightLevel: lightHours >= 6 ? 'Bright Indirect' : lightHours >= 4 ? 'Medium Indirect' : 'Low Light',
+    lightLevel:
+      lightHours >= 6
+        ? 'Bright, indirect light'
+        : lightHours >= 4
+          ? 'Medium light'
+          : 'Gentle shade',
     wateringIntervalDays: freq,
     lastWateredIso: raw.last_watered,
     lastWatered: formatRelativeTime(raw.last_watered),
     nextWatering: computeNextWatering(raw.last_watered, freq, raw.status),
-    potSize: raw.plant_type || 'Indoor Zone',
-    soilType: `Target ${tMin}–${tMax}%`,
+    potSize: raw.plant_type || 'Home Plant',
+    soilType: `Happy range ${tMin}–${tMax}%`,
     notes,
   };
 }
@@ -103,15 +120,15 @@ function buildRecommendations(plants, alerts) {
       plantName: alert.plant_name || matchingPlant?.name || `Plant #${alert.plant_id}`,
       priority:
         alert.severity === 'high' || alert.severity === 'critical'
-          ? 'Urgent'
-          : 'Attention',
-      confidence: 95,
+          ? 'Soon'
+          : 'Keep an eye on',
+      badgeLabel: alert.alert_type === 'low_moisture' ? 'Thirsty' : 'Care tip',
       title:
         alert.alert_type === 'low_moisture'
-          ? 'Restore root-zone moisture'
-          : 'Inspect plant microclimate',
+          ? 'Time for a drink of water'
+          : 'Check how this plant is feeling',
       reason: alert.message,
-      actionLabel: alert.alert_type === 'low_moisture' ? 'Water Now' : 'Resolve Alert',
+      actionLabel: alert.alert_type === 'low_moisture' ? 'Give Water' : 'Mark Done',
       actionType: alert.alert_type === 'low_moisture' ? 'water' : 'resolve',
     });
   }
@@ -124,14 +141,14 @@ function buildRecommendations(plants, alerts) {
         alertId: null,
         plantId: plant.id,
         plantName: plant.name,
-        priority: plant.status === 'Needs Water' ? 'Urgent' : 'Attention',
-        confidence: 90,
+        priority: plant.status === 'Needs Water' ? 'Soon' : 'Keep an eye on',
+        badgeLabel: plant.friendlyStatus,
         title:
           plant.status === 'Needs Water'
-            ? `Water ${plant.name} toward ${plant.targetMoistureMin}–${plant.targetMoistureMax}%`
-            : `Monitor ${plant.name} moisture (${plant.moisture}%)`,
+            ? `Water ${plant.name} so the soil reaches ${plant.targetMoistureMin}–${plant.targetMoistureMax}%`
+            : `Take a quick look at ${plant.name} (${plant.moisture}% damp)`,
         reason: plant.notes,
-        actionLabel: 'Water Now',
+        actionLabel: 'Give Water',
         actionType: 'water',
       });
     }
@@ -144,10 +161,13 @@ function buildActivities(careActions, alerts) {
   const actionItems = careActions.map((act) => ({
     id: `care-${act.id}`,
     type: act.action_type === 'water' ? 'water' : 'ai',
-    title: `${act.plant_name || `Plant #${act.plant_id}`} — ${act.action_type}`,
+    title:
+      act.action_type === 'water'
+        ? `Watered ${act.plant_name || `Plant #${act.plant_id}`}`
+        : `${act.plant_name || `Plant #${act.plant_id}`} — ${act.action_type}`,
     detail:
       act.moisture_before != null && act.moisture_after != null
-        ? `${act.description} (${act.moisture_before}% → ${act.moisture_after}%)`
+        ? `Soil went from ${act.moisture_before}% to ${act.moisture_after}% damp.`
         : act.description,
     time: formatRelativeTime(act.created_at),
     createdAt: act.created_at,
@@ -158,7 +178,7 @@ function buildActivities(careActions, alerts) {
     .map((a) => ({
       id: `al-${a.id}`,
       type: 'alert',
-      title: `Alert: ${a.plant_name || `Plant #${a.plant_id}`}`,
+      title: `${a.plant_name || `Plant #${a.plant_id}`} needs attention`,
       detail: a.message,
       time: formatRelativeTime(a.created_at),
       createdAt: a.created_at,
@@ -195,7 +215,7 @@ export function PlantCareProvider({ children }) {
       setSensorHistoryMap((prev) => ({ ...prev, [plantId]: readings }));
       return readings;
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to load sensor readings.'));
+      toast.error(getApiErrorMessage(err, "Couldn't load soil history right now."));
       return [];
     } finally {
       setSensorLoadingId((curr) => (curr === plantId ? null : curr));
@@ -231,7 +251,7 @@ export function PlantCareProvider({ children }) {
     } catch (err) {
       const msg = getApiErrorMessage(
         err,
-        'Unable to connect to Plant Care backend server.'
+        "We couldn't connect to your garden right now."
       );
       setError(msg);
       if (!silent) toast.error(msg);
@@ -260,22 +280,23 @@ export function PlantCareProvider({ children }) {
         target.targetMoistureMax - 2,
         Math.max(target.moisture + 22, target.targetMoistureMin + 10)
       );
-      const roundedAfter = Math.round(Math.min(100, Math.max(0, targetMoisture)) * 100) / 100;
+      const roundedAfter =
+        Math.round(Math.min(100, Math.max(0, targetMoisture)) * 100) / 100;
 
       await createCareAction({
         plant_id: plantId,
         action_type: 'water',
-        description: `Watered ${target.name} (${amountMl} ml) from dashboard`,
+        description: `Gave ${target.name} a drink (${amountMl} ml)`,
         moisture_before: target.moisture,
         moisture_after: roundedAfter,
       });
 
       await refreshAll({ silent: true });
       await loadSensorsForPlant(plantId);
-      toast.success(`Watered ${target.name} — moisture now ${roundedAfter}%`);
+      toast.success(`Gave ${target.name} water — soil is now ${roundedAfter}% damp`);
       return roundedAfter;
     } catch (err) {
-      toast.error(getApiErrorMessage(err, `Failed to water ${target.name}.`));
+      toast.error(getApiErrorMessage(err, `Couldn't water ${target.name}.`));
       return null;
     } finally {
       setBusyPlantIds((prev) => ({ ...prev, [plantId]: false }));
@@ -286,9 +307,9 @@ export function PlantCareProvider({ children }) {
     try {
       await resolveAlert(alertId);
       await refreshAll({ silent: true });
-      toast.success('Alert marked as resolved');
+      toast.success('Marked as handled');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to resolve alert.'));
+      toast.error(getApiErrorMessage(err, "Couldn't update that reminder."));
     }
   };
 
@@ -312,7 +333,7 @@ export function PlantCareProvider({ children }) {
     if (rec?.alertId) {
       await resolveAlertItem(rec.alertId);
     } else {
-      toast('Recommendation acknowledged', { icon: '🌿' });
+      toast('Tip noted!', { icon: '🌿' });
     }
   };
 
@@ -321,7 +342,7 @@ export function PlantCareProvider({ children }) {
       const created = await createPlant({
         name: newPlant.name,
         scientific_name: newPlant.scientificName || undefined,
-        plant_type: newPlant.plantType || 'Tropical',
+        plant_type: newPlant.plantType || 'Houseplant',
         location: newPlant.location || 'Living Room',
         moisture: Number(newPlant.moisture),
         target_moisture_min: Number(newPlant.targetMoistureMin ?? 40),
@@ -331,10 +352,10 @@ export function PlantCareProvider({ children }) {
         watering_frequency: Number(newPlant.wateringFrequency ?? 5),
       });
       await refreshAll({ silent: true });
-      toast.success(`${created.plant.name} saved to database`);
+      toast.success(`Added ${created.plant.name} to your garden`);
       return normalizePlant(created.plant);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to register plant.'));
+      toast.error(getApiErrorMessage(err, "Couldn't add your plant right now."));
       throw err;
     }
   };
@@ -344,34 +365,38 @@ export function PlantCareProvider({ children }) {
     try {
       await deletePlant(plantId);
       await refreshAll({ silent: true });
-      toast.success(`${target?.name || 'Plant'} removed`);
+      toast.success(`Removed ${target?.name || 'plant'} from your garden`);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to delete plant.'));
+      toast.error(getApiErrorMessage(err, "Couldn't remove that plant."));
     }
   };
 
   const runAiDiagnostic = async () => {
-    const target =
-      plants.find((p) => p.id === featuredPlantId) || plants[0];
+    const target = plants.find((p) => p.id === featuredPlantId) || plants[0];
     if (!target) {
-      toast('No plants available to analyze.');
+      toast('Add a plant first so we can check how it is doing.');
       return null;
     }
 
-    const toastId = toast.loading(`Running AI Care check on ${target.name}...`);
+    const toastId = toast.loading(`Checking ${target.name}...`);
     try {
       const [agentRes, aiRes] = await Promise.all([
         runModelBasedAnalysis(target.id, {}),
         analyzePlantWithAi(target.id, {}),
       ]);
       await refreshAll({ silent: true });
-      toast.success(
-        `${target.name}: ${agentRes.decision.action.toUpperCase()} (${aiRes.mode === 'groq' ? 'Groq AI' : 'Fallback'})`,
-        { id: toastId }
-      );
+      const actionText =
+        agentRes.decision.action === 'water'
+          ? 'could use some water soon'
+          : agentRes.decision.action === 'hold'
+            ? 'has plenty of water already'
+            : 'looks happy today';
+      toast.success(`${target.name} ${actionText}`, { id: toastId });
       return { agentRes, aiRes };
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'AI check failed.'), { id: toastId });
+      toast.error(getApiErrorMessage(err, "Couldn't check your plant right now."), {
+        id: toastId,
+      });
       return null;
     }
   };

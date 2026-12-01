@@ -53,7 +53,9 @@ export default function Analytics() {
   const careImpactData = useMemo(() => {
     const recent = [...careActions].slice(0, 8).reverse();
     return recent.map((act, idx) => ({
-      label: act.plant_name ? `${act.plant_name.split(' ')[0]} #${idx + 1}` : `Act ${idx + 1}`,
+      label: act.plant_name
+        ? `${act.plant_name.split(' ')[0]} #${idx + 1}`
+        : `Care ${idx + 1}`,
       before: act.moisture_before ?? 0,
       after: act.moisture_after ?? act.moisture_before ?? 0,
     }));
@@ -76,9 +78,17 @@ export default function Analytics() {
         prediction_horizon: 3,
       });
       setComparison(res);
-      toast.success(`Comparison complete — winner: ${res.winner}`);
+      const winnerName =
+        res.winner === 'model_based'
+          ? 'Early-Tip Helper'
+          : res.winner === 'simple_reflex'
+            ? 'Basic Helper'
+            : 'Tie';
+      toast.success(`24-hour garden practice finished — Best score: ${winnerName}`);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to run agent comparison.'));
+      toast.error(
+        getApiErrorMessage(err, "Couldn't run the 24-hour garden practice right now.")
+      );
     } finally {
       setComparing(false);
     }
@@ -88,7 +98,7 @@ export default function Analytics() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
-        Loading analytics...
+        Loading your garden&apos;s progress...
       </div>
     );
   }
@@ -102,11 +112,10 @@ export default function Analytics() {
       >
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Analytics & Telemetry
+            Your Garden&apos;s Progress
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Live SQLite metrics across zones, care actions, and Python agent
-            benchmarking.
+            See how damp each room stays and how your waterings help your plants.
           </p>
         </div>
 
@@ -114,39 +123,39 @@ export default function Analytics() {
           type="button"
           disabled={comparing || plants.length === 0}
           onClick={handleRunComparison}
-          className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-forest-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60"
         >
           {comparing ? (
             <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
           ) : (
             <Bot className="h-4 w-4 text-emerald-300" />
           )}
-          {comparing ? 'Running 24h Replay...' : 'Compare Agents (24h)'}
+          {comparing ? 'Running 24-hour practice...' : 'Test Care Styles (24h)'}
         </button>
       </motion.div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          title="Recorded Care Actions"
+          title="Waterings & check-ins"
           value={careActions.length}
-          subtitle="Persisted in care_actions"
-          trend="Live DB"
+          subtitle="Care actions you've saved"
+          trend="Saved"
           icon={Droplets}
           tone="sky"
         />
         <StatCard
-          title="Average Health Score"
+          title="Average garden health"
           value={`${avgHealth}%`}
-          subtitle="Across all monitored plants"
-          trend={`${stats.healthy}/${stats.total} Healthy`}
+          subtitle="Across all your plants"
+          trend={`${stats.healthy}/${stats.total} doing great`}
           icon={HeartPulse}
           tone="emerald"
         />
         <StatCard
-          title="Monitored Zones"
+          title="Rooms & plant spots"
           value={locationChartData.length}
-          subtitle={`${stats.total} active plants`}
-          trend="Connected"
+          subtitle={`${stats.total} plants looked after`}
+          trend="Active"
           icon={Sprout}
           tone="teal"
         />
@@ -157,12 +166,18 @@ export default function Analytics() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                24-Hour Agent Comparison ({comparison.evaluation_id})
+                24-Hour Care Style Practice Results
               </h2>
               <p className="text-xs text-slate-500">
-                Identical seed ({comparison.seed}) & environmental replay •{' '}
-                Winner:{' '}
-                <strong className="text-emerald-700">{comparison.winner}</strong>
+                Both helpers faced the exact same weather over 24 hours • Top
+                result:{' '}
+                <strong className="text-emerald-700">
+                  {comparison.winner === 'model_based'
+                    ? 'Early-Tip Helper'
+                    : comparison.winner === 'simple_reflex'
+                      ? 'Basic Helper'
+                      : 'Tie'}
+                </strong>
               </p>
             </div>
           </div>
@@ -179,18 +194,28 @@ export default function Analytics() {
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900">
                       {key === 'simple_reflex'
-                        ? 'Simple Reflex Agent'
-                        : 'Model-Based Reflex Agent'}
+                        ? 'Basic Helper (waits until dry)'
+                        : 'Early-Tip Helper (waters ahead of time)'}
                     </h3>
                     <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                       Score: {m.overall_score}
                     </span>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
-                    <p>Waterings: <strong>{m.watering_actions}</strong></p>
-                    <p>Preventive: <strong>{m.preventive_watering_actions}</strong></p>
-                    <p>Avg Moisture: <strong>{m.average_soil_moisture}%</strong></p>
-                    <p>Below Target: <strong>{m.hours_below_target} hrs</strong></p>
+                    <p>
+                      Times watered: <strong>{m.watering_actions}</strong>
+                    </p>
+                    <p>
+                      Early waterings:{' '}
+                      <strong>{m.preventive_watering_actions}</strong>
+                    </p>
+                    <p>
+                      Avg soil wetness:{' '}
+                      <strong>{m.average_soil_moisture}%</strong>
+                    </p>
+                    <p>
+                      Hours too dry: <strong>{m.hours_below_target} hrs</strong>
+                    </p>
                   </div>
                 </div>
               );
@@ -207,17 +232,17 @@ export default function Analytics() {
             </span>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Zone Moisture vs. Health Score
+                Room wetness & plant health
               </h2>
               <p className="text-xs text-slate-500">
-                Computed from live plants grouped by location
+                Average soil dampness and care score in each spot
               </p>
             </div>
           </div>
 
           {locationChartData.length === 0 ? (
             <div className="flex h-72 items-center justify-center text-xs text-slate-500">
-              No plant zone data available yet.
+              Add a plant to see how your rooms compare.
             </div>
           ) : (
             <div className="h-72 w-full">
@@ -245,13 +270,13 @@ export default function Analytics() {
                   <Legend />
                   <Bar
                     dataKey="avgMoisture"
-                    name="Soil Moisture %"
+                    name="Soil wetness %"
                     fill="#059669"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="avgHealth"
-                    name="Health Score"
+                    name="Care score"
                     fill="#6ee7b7"
                     radius={[6, 6, 0, 0]}
                   />
@@ -268,17 +293,17 @@ export default function Analytics() {
             </span>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Recent Care Action Moisture Impact
+                Before & after watering
               </h2>
               <p className="text-xs text-slate-500">
-                Moisture before vs. after logged care actions
+                How much damper the soil got after your recent waterings
               </p>
             </div>
           </div>
 
           {careImpactData.length === 0 ? (
             <div className="flex h-72 items-center justify-center text-xs text-slate-500">
-              Water a plant to populate care impact telemetry.
+              Water a plant to see your progress chart here.
             </div>
           ) : (
             <div className="h-72 w-full">
@@ -306,13 +331,13 @@ export default function Analytics() {
                   <Legend />
                   <Bar
                     dataKey="before"
-                    name="Before %"
+                    name="Before watering %"
                     fill="#94a3b8"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="after"
-                    name="After %"
+                    name="After watering %"
                     fill="#145038"
                     radius={[6, 6, 0, 0]}
                   />

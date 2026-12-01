@@ -42,7 +42,7 @@ export default function Settings() {
     } catch {
       // Ignore storage quota errors
     }
-    toast.success('Workspace preferences saved');
+    toast.success('Your garden preferences are saved');
   };
 
   return (
@@ -51,10 +51,11 @@ export default function Settings() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          Reminders &amp; Settings
+        </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Configure moisture thresholds, sensor cadence, and inspect live
-          backend & AI connectivity.
+          Choose when we remind you to water and see if your garden helper is online.
         </p>
       </motion.div>
 
@@ -62,7 +63,7 @@ export default function Settings() {
         <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-card">
           <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <Server className="h-4 w-4 text-emerald-600" />
-            Backend API & Database
+            Garden Connection
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-slate-900">
             <CheckCircle2
@@ -73,15 +74,17 @@ export default function Settings() {
               }`}
             />
             {backendStatus?.status === 'ok'
-              ? `Connected (${backendStatus.database})`
-              : backendStatus?.status || 'Checking...'}
+              ? 'Connected and saving plants'
+              : backendStatus === null
+                ? 'Checking...'
+                : 'Offline right now'}
           </p>
         </div>
 
         <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-card">
           <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <Sprout className="h-4 w-4 text-emerald-600" />
-            Groq AI Service
+            Smart Plant Helper
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-slate-900">
             <CheckCircle2
@@ -90,8 +93,10 @@ export default function Settings() {
               }`}
             />
             {aiStatus?.configured
-              ? `Ready (${aiStatus.model})`
-              : aiStatus?.status || 'Checking...'}
+              ? 'Online and ready to help'
+              : aiStatus === null
+                ? 'Checking...'
+                : 'Using built-in care guide'}
           </p>
         </div>
       </div>
@@ -103,17 +108,20 @@ export default function Settings() {
         <div className="space-y-4 border-b border-slate-100 pb-6">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
             <Sliders className="h-4 w-4 text-emerald-600" />
-            Threshold & Telemetry Units
+            Soil &amp; Temperature Preferences
           </h2>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
-              <span>Low Moisture Alert Threshold</span>
+              <label htmlFor="moisture-threshold-range">
+                Remind me to water when soil drops below
+              </label>
               <span className="text-emerald-700">
                 {settings.moistureThreshold}%
               </span>
             </div>
             <input
+              id="moisture-threshold-range"
               type="range"
               min="20"
               max="60"
@@ -130,10 +138,14 @@ export default function Settings() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Temperature Unit
+              <label
+                htmlFor="temp-unit-select"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Show room warmth in
               </label>
               <select
+                id="temp-unit-select"
                 value={settings.tempUnit}
                 onChange={(e) =>
                   setSettings({ ...settings, tempUnit: e.target.value })
@@ -146,10 +158,14 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Sensor Scan Cadence
+              <label
+                htmlFor="check-cadence-select"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                How often to check your plants
               </label>
               <select
+                id="check-cadence-select"
                 value={settings.scanIntervalMins}
                 onChange={(e) =>
                   setSettings({
@@ -170,16 +186,16 @@ export default function Settings() {
         <div className="space-y-3 border-b border-slate-100 pb-6">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
             <Bell className="h-4 w-4 text-emerald-600" />
-            Notifications & AI Automation
+            Watering Reminders &amp; Tips
           </h2>
 
           <label className="flex items-center justify-between rounded-xl bg-[#f8fbf9] p-3.5">
             <div>
               <p className="text-sm font-semibold text-slate-800">
-                Daily Care Digest
+                Daily watering summary
               </p>
               <p className="text-xs text-slate-500">
-                Receive morning summary of plants needing water
+                Show a morning list of plants that need a drink
               </p>
             </div>
             <input
@@ -195,10 +211,10 @@ export default function Settings() {
           <label className="flex items-center justify-between rounded-xl bg-[#f8fbf9] p-3.5">
             <div>
               <p className="text-sm font-semibold text-slate-800">
-                AI Preventive Recommendations
+                Early watering tips
               </p>
               <p className="text-xs text-slate-500">
-                Highlight humidity and light adjustments automatically
+                Let me know before soil gets too dry
               </p>
             </div>
             <input
@@ -218,11 +234,11 @@ export default function Settings() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
             <Sprout className="h-4 w-4 text-emerald-600" />
-            Preferences persist in browser storage
+            Saved on this browser
           </span>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
           >
             <Save className="h-4 w-4 text-emerald-300" />
             Save Preferences

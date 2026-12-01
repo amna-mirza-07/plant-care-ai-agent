@@ -35,10 +35,10 @@ export default function ActivityFeed({ activities = [] }) {
           </span>
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              Recent Activity Feed
+              What you&apos;ve done recently
             </h2>
             <p className="text-xs text-slate-500">
-              Latest care actions & alerts from SQLite
+              Recent waterings, reminders, and plant check-ins
             </p>
           </div>
         </div>
@@ -47,10 +47,10 @@ export default function ActivityFeed({ activities = [] }) {
       {activities.length === 0 ? (
         <div className="rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">
-            No care activities logged yet
+            Nothing logged yet
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Water a plant or run an AI check to record activity history.
+            Give a plant some water or run a quick checkup to see your garden timeline here.
           </p>
         </div>
       ) : (

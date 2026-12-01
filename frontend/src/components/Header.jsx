@@ -27,8 +27,17 @@ export default function Header({ onOpenMenu }) {
         setShowAlerts(false);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowAlerts(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const openAlerts = alerts.filter((a) => !a.is_resolved);
@@ -45,8 +54,8 @@ export default function Header({ onOpenMenu }) {
           <button
             type="button"
             onClick={onOpenMenu}
-            aria-label="Open navigation menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-forest-900 transition hover:bg-emerald-50 lg:hidden"
+            aria-label="Open garden menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-forest-900 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -58,9 +67,10 @@ export default function Header({ onOpenMenu }) {
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
+              aria-label="Search your plants"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search plants, rooms, or care status..."
+              placeholder="Search by plant name, room, or how it's doing..."
               className="w-full rounded-xl border border-emerald-100 bg-[#f7faf8] py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </form>
@@ -71,8 +81,9 @@ export default function Header({ onOpenMenu }) {
             <button
               type="button"
               onClick={() => setShowAlerts((prev) => !prev)}
-              aria-label="Toggle alerts"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50"
+              aria-label="Open plant reminders"
+              aria-expanded={showAlerts}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
             >
               <Bell className="h-[18px] w-[18px]" />
               {openAlerts.length > 0 && (
@@ -83,18 +94,22 @@ export default function Header({ onOpenMenu }) {
             </button>
 
             {showAlerts && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-emerald-100 bg-white p-3 shadow-xl">
+              <div
+                role="region"
+                aria-label="Plants needing attention"
+                className="absolute right-0 mt-2 w-80 rounded-2xl border border-emerald-100 bg-white p-3 shadow-xl"
+              >
                 <div className="mb-2 flex items-center justify-between px-1">
                   <span className="text-xs font-semibold text-slate-800">
-                    Active Care Alerts
+                    Your plants need attention
                   </span>
                   <span className="text-[11px] font-medium text-emerald-700">
-                    {openAlerts.length} pending
+                    {openAlerts.length} to check
                   </span>
                 </div>
                 {openAlerts.length === 0 ? (
                   <p className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">
-                    All plants are currently in optimal condition.
+                    All of your plants look happy right now.
                   </p>
                 ) : (
                   <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -110,7 +125,7 @@ export default function Header({ onOpenMenu }) {
                               setShowAlerts(false);
                               navigate(`/plants/${alert.plant_id}`);
                             }}
-                            className="text-left"
+                            className="text-left focus:outline-none"
                           >
                             <p className="text-xs font-semibold text-slate-800 hover:text-emerald-700">
                               {alert.plant_name || `Plant #${alert.plant_id}`}
@@ -122,11 +137,11 @@ export default function Header({ onOpenMenu }) {
                           <button
                             type="button"
                             onClick={() => resolveAlertItem(alert.id)}
-                            title="Resolve alert"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50"
+                            title="Mark as handled"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                           >
                             <Check className="h-3 w-3" />
-                            Resolve
+                            Done
                           </button>
                         </div>
                       </div>
@@ -141,14 +156,17 @@ export default function Header({ onOpenMenu }) {
             type="button"
             onClick={runAiDiagnostic}
             disabled={stats.total === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-700 active:scale-[0.99] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4 text-emerald-300" />
-            <span className="hidden sm:inline">Run AI Check</span>
+            <span className="hidden sm:inline">Check My Plant</span>
           </button>
 
-          <div className="hidden h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-forest-900 sm:flex">
-            PC
+          <div
+            aria-hidden="true"
+            className="hidden h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-forest-900 sm:flex"
+          >
+            🌱
           </div>
         </div>
       </div>

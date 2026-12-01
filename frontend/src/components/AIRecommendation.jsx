@@ -3,9 +3,9 @@ import { motion } from 'framer-motion';
 import { Bot, Check, Sparkles, X } from 'lucide-react';
 
 const priorityStyles = {
-  Urgent: 'bg-amber-50 text-amber-800 ring-amber-200',
-  Attention: 'bg-rose-50 text-rose-700 ring-rose-200',
-  Optimal: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Soon: 'bg-amber-50 text-amber-800 ring-amber-200',
+  'Keep an eye on': 'bg-rose-50 text-rose-700 ring-rose-200',
+  Good: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
 };
 
 export default function AIRecommendation({
@@ -28,17 +28,17 @@ export default function AIRecommendation({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                AI Care Recommendations
+                Tips for your plant
               </h2>
               <p className="text-xs text-slate-500">
-                Prioritized from moisture & room trends
+                Simple next steps based on your plants
               </p>
             </div>
           </div>
 
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
             <Sparkles className="h-3 w-3" />
-            {recommendations.length} active
+            {recommendations.length} {recommendations.length === 1 ? 'tip' : 'tips'}
           </span>
         </div>
 
@@ -46,10 +46,10 @@ export default function AIRecommendation({
           {recommendations.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/40 p-6 text-center">
               <p className="text-sm font-semibold text-forest-900">
-                All recommendations handled
+                All caught up!
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Your plants are synchronized with the AI care schedule.
+                All of your plants look comfortable right now.
               </p>
             </div>
           ) : (
@@ -62,7 +62,7 @@ export default function AIRecommendation({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${
-                        priorityStyles[rec.priority] || priorityStyles.Optimal
+                        priorityStyles[rec.priority] || priorityStyles.Good
                       }`}
                     >
                       {rec.priority}
@@ -72,7 +72,7 @@ export default function AIRecommendation({
                     </span>
                   </div>
                   <span className="text-[11px] font-medium text-emerald-700">
-                    {rec.confidence}% match
+                    {rec.badgeLabel || 'Care tip'}
                   </span>
                 </div>
 
@@ -87,7 +87,7 @@ export default function AIRecommendation({
                   <button
                     type="button"
                     onClick={() => onApply(rec.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   >
                     <Check className="h-3.5 w-3.5 text-emerald-300" />
                     {rec.actionLabel}
@@ -95,11 +95,11 @@ export default function AIRecommendation({
                   <button
                     type="button"
                     onClick={() => onDismiss(rec.id)}
-                    aria-label="Dismiss recommendation"
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    aria-label={`Dismiss tip for ${rec.plantName}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   >
                     <X className="h-3.5 w-3.5" />
-                    Dismiss
+                    Hide
                   </button>
                 </div>
               </div>
@@ -110,10 +110,10 @@ export default function AIRecommendation({
 
       <Link
         to="/assistant"
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-semibold text-forest-900 transition hover:bg-emerald-100"
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-semibold text-forest-900 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
       >
         <Bot className="h-4 w-4 text-emerald-700" />
-        Open Interactive AI Assistant
+        Chat with Plant Helper
       </Link>
     </motion.section>
   );

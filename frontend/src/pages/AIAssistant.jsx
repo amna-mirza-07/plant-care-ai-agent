@@ -7,8 +7,8 @@ import { getApiErrorMessage, sendAiChat } from '../services/api';
 
 const quickPrompts = [
   'Which plants need water today?',
-  'Summarize my greenhouse moisture health',
-  'Why does Fiddle Leaf Fig need attention?',
+  'How are all my plants doing?',
+  'Why does my Fiddle Leaf Fig need care?',
 ];
 
 export default function AIAssistant() {
@@ -20,7 +20,7 @@ export default function AIAssistant() {
     {
       id: 'm-1',
       role: 'assistant',
-      text: `Hello! I am your Plant Care AI Assistant connected to your live backend (${stats.total} plants, ${stats.avgMoisture}% avg moisture). Ask about plant status, agent decisions, or watering care.`,
+      text: `Hi! I'm your Plant Helper. I'm currently looking after ${stats.total} plants (average soil wetness: ${stats.avgMoisture}%). Ask me which plant needs water, why leaves might look sad, or how to care for a specific plant.`,
       recommendations: [],
       mode: aiHealth?.status === 'ready' ? 'groq' : 'fallback',
     },
@@ -53,19 +53,21 @@ export default function AIAssistant() {
         text: res.answer,
         recommendations: res.recommendations || [],
         mode: res.mode,
-        model: res.model,
         disclaimer: res.disclaimer,
       };
       setMessages((prev) => [...prev, botMsg]);
     } catch (err) {
-      const errMsg = getApiErrorMessage(err, 'Failed to get AI response.');
+      const errMsg = getApiErrorMessage(
+        err,
+        "I couldn't reply right now. Please try asking again in a moment."
+      );
       toast.error(errMsg);
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now() + 1}`,
           role: 'assistant',
-          text: `Could not reach the AI endpoint: ${errMsg}`,
+          text: errMsg,
           recommendations: [],
           mode: 'error',
         },
@@ -84,33 +86,31 @@ export default function AIAssistant() {
       >
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            AI Care Assistant
+            Ask Plant Helper
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Grounded in live SQLite telemetry, Python agents, and Groq LLM.
+            Ask everyday questions about watering, sunlight, or what your plants need.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Plant context filter"
+            aria-label="Choose a plant to ask about"
             value={selectedPlantId}
             onChange={(e) => setSelectedPlantId(e.target.value)}
-            className="rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none"
+            className="rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
           >
-            <option value="">All Greenhouse ({plants.length})</option>
+            <option value="">All My Plants ({plants.length})</option>
             {plants.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} ({p.moisture}%)
+                {p.name} ({p.moisture}% damp)
               </option>
             ))}
           </select>
 
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
             <Sparkles className="h-3.5 w-3.5" />
-            {aiHealth?.configured
-              ? `Groq Ready (${aiHealth.model})`
-              : 'Fallback Mode'}
+            {aiHealth?.configured ? 'Smart Helper Online' : 'Built-in Care Guide'}
           </span>
         </div>
       </motion.div>
@@ -122,7 +122,7 @@ export default function AIAssistant() {
             type="button"
             disabled={sending}
             onClick={() => handleSend(prompt)}
-            className="rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"
+            className="rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50"
           >
             {prompt}
           </button>
@@ -130,7 +130,10 @@ export default function AIAssistant() {
       </div>
 
       <div className="flex h-[480px] flex-col justify-between rounded-2xl border border-emerald-100 bg-white p-4 shadow-card sm:p-5">
-        <div className="space-y-4 overflow-y-auto pr-1">
+        <div
+          aria-live="polite"
+          className="space-y-4 overflow-y-auto pr-1"
+        >
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -168,11 +171,11 @@ export default function AIAssistant() {
                   </ul>
                 )}
                 {msg.role === 'assistant' && msg.mode && (
-                  <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  <p className="mt-1.5 text-[10px] font-semibold tracking-wide text-slate-400">
                     {msg.mode === 'groq'
-                      ? `Groq (${msg.model || 'LLM'})`
+                      ? 'Smart Plant Helper'
                       : msg.mode === 'fallback'
-                        ? 'Deterministic Fallback'
+                        ? 'Built-in Care Guide'
                         : 'Notice'}
                   </p>
                 )}
@@ -183,7 +186,7 @@ export default function AIAssistant() {
           {sending && (
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-              Consulting Plant Care AI...
+              Looking at your plants...
             </div>
           )}
         </div>
@@ -197,23 +200,24 @@ export default function AIAssistant() {
         >
           <input
             type="text"
+            aria-label="Ask a plant care question"
             value={input}
             disabled={sending}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about soil moisture, watering schedules, or agent decisions..."
-            className="flex-1 rounded-xl border border-emerald-100 bg-[#f8fbf9] px-4 py-2.5 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none disabled:opacity-60"
+            placeholder="Ask a question like: Should I water my plant today?"
+            className="flex-1 rounded-xl border border-emerald-100 bg-[#f8fbf9] px-4 py-2.5 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-forest-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-forest-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60"
           >
             {sending ? (
               <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
             ) : (
               <Send className="h-4 w-4 text-emerald-300" />
             )}
-            Send
+            Ask
           </button>
         </form>
       </div>
