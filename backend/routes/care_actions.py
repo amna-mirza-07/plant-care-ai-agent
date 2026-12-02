@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from services.garden_scope import get_request_user_id
 from services.plant_service import create_care_action, list_care_actions
 from services.validation import ValidationError, parse_int_in_range
 
@@ -20,7 +21,8 @@ def get_care_actions():
         else 50
     )
 
-    actions = list_care_actions(plant_id=plant_id, limit=limit)
+    user_id = get_request_user_id()
+    actions = list_care_actions(plant_id=plant_id, limit=limit, user_id=user_id)
     return (
         jsonify(
             {
@@ -35,10 +37,11 @@ def get_care_actions():
 
 @care_actions_bp.post("")
 def post_care_action():
+    user_id = get_request_user_id()
     payload = request.get_json(silent=True)
     if payload is None:
         raise ValidationError("Request body must be valid JSON.")
-    action, plant = create_care_action(payload)
+    action, plant = create_care_action(payload, user_id=user_id)
     return (
         jsonify(
             {

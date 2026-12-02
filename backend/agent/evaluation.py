@@ -13,6 +13,7 @@ from database.db import db
 from models.care_action import CareAction
 from models.plant import Plant
 from models.sensor_reading import SensorReading
+from services.garden_scope import apply_plant_scope_filter, is_demo_read_only
 from services.validation import (
     ValidationError,
     parse_float_in_range,
@@ -257,7 +258,10 @@ def _run_agent_on_sequence(
     }
 
 
-def compare_agents(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+def compare_agents(
+    payload: dict[str, Any] | None = None,
+    user_id: int | None = None,
+) -> dict[str, Any]:
     """Run Simple Reflex vs. Model-Based Reflex on identical environmental sequences."""
     data = payload if isinstance(payload, dict) else {}
 
@@ -277,16 +281,60 @@ def compare_agents(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         data.get("rain_probability", 0.20), "rain_probability", 0.0, 1.0
     )
 
+    demo_locked = is_demo_read_only(user_id)
     raw_plant_ids = data.get("plant_ids")
+    if user_id is None and demo_locked:
+        if isinstance(raw_plant_ids, list):
+            for pid in raw_plant_ids:
+                if isinstance(pid, int) and not isinstance(pid, bool):
+                    candidate = db.session.get(Plant, pid)
+                    if candidate is not None and candidate.is_demo:
+                        raise ValidationError(
+                            "Demo plants are read-only and cannot be modified.",
+                            status_code=403,
+                        )
+        raise ValidationError(
+            "Authentication required. Demo plants cannot be modified.",
+            status_code=401,
+        )
+
     if raw_plant_ids is not None:
         if not isinstance(raw_plant_ids, list) or not raw_plant_ids:
             raise ValidationError("Field 'plant_ids' must be a non-empty list of IDs.")
         pids = [parse_int_in_range(pid, "plant_ids[]", minimum=1) for pid in raw_plant_ids]
         plants = Plant.query.filter(Plant.id.in_(pids)).order_by(Plant.id.asc()).all()
-        if len(plants) != len(set(pids)):
-            raise ValidationError("One or more requested plant IDs were not found.", status_code=404)
+        by_id = {p.id: p for p in plants}
+        for pid in pids:
+            plant = by_id.get(pid)
+            if plant is None:
+                raise ValidationError(
+                    "One or more requested plant IDs were not found.", status_code=404
+                )
+            if user_id is not None:
+                if plant.is_demo:
+                    raise ValidationError(
+                        "Demo plants are read-only and cannot be modified.",
+                        status_code=403,
+                    )
+                if plant.user_id != user_id:
+                    raise ValidationError(
+                        "One or more requested plant IDs were not found.",
+                        status_code=404,
+                    )
+            elif plant.user_id is not None:
+                raise ValidationError(
+                    "One or more requested plant IDs were not found.", status_code=404
+                )
     else:
-        plants = Plant.query.order_by(Plant.id.asc()).all()
+        plants = (
+            apply_plant_scope_filter(
+                Plant.query,
+                user_id=user_id,
+                include_demo=(user_id is None),
+            )
+            .order_by(Plant.id.asc())
+            .all()
+        )
         if not plants:
             raise ValidationError("No plants available for agent comparison.", status_code=400)
 

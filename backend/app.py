@@ -12,19 +12,36 @@ from sqlalchemy.exc import IntegrityError  # noqa: E402
 from config import Config  # noqa: E402
 from database import db, init_db, seed_demo_data  # noqa: E402
 from routes import register_routes  # noqa: E402
+from services.auth_service import enforce_csrf_for_authenticated_request  # noqa: E402
 from services.validation import ValidationError  # noqa: E402
 
 
 def create_app(test_config: dict | None = None, seed_on_init: bool = True) -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
-    app.config.setdefault("MAX_CONTENT_LENGTH", 1 * 1024 * 1024)
+    app.config.setdefault("MAX_CONTENT_LENGTH", 6 * 1024 * 1024)
+    app.config.setdefault("UPLOAD_FOLDER", str(BACKEND_DIR / "uploads"))
     if test_config:
         app.config.update(test_config)
+        if test_config.get("TESTING") and "DEMO_READ_ONLY" not in test_config:
+            app.config["DEMO_READ_ONLY"] = False
+        if "FLASK_ENV" in test_config:
+            is_prod = str(test_config["FLASK_ENV"]).strip().lower() == "production"
+            app.config["IS_PRODUCTION"] = is_prod
+            if "DEBUG" not in test_config:
+                app.config["DEBUG"] = not is_prod
+            if "SESSION_COOKIE_SECURE" not in test_config:
+                app.config["SESSION_COOKIE_SECURE"] = is_prod
 
+    allowed_origins = [
+        origin for origin in app.config.get("CORS_ORIGINS", []) if origin != "*"
+    ]
     CORS(
         app,
-        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
+        resources={r"/api/*": {"origins": allowed_origins}},
+        supports_credentials=True,
+        allow_headers=["Content-Type", "X-CSRF-Token"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
 
     init_db(app)
@@ -32,6 +49,7 @@ def create_app(test_config: dict | None = None, seed_on_init: bool = True) -> Fl
         with app.app_context():
             seed_demo_data()
 
+    app.before_request(enforce_csrf_for_authenticated_request)
     register_routes(app)
 
     @app.errorhandler(ValidationError)

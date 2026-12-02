@@ -6,6 +6,11 @@ from models.agent_memory import AgentMemory
 from models.care_action import CareAction
 from models.plant import Plant
 from models.sensor_reading import SensorReading
+from services.garden_scope import (
+    apply_plant_scope_filter,
+    get_plant_for_read_scope,
+    is_demo_read_only,
+)
 from services.validation import (
     ValidationError,
     parse_float_in_range,
@@ -29,8 +34,72 @@ class SimulationService:
     def __init__(self):
         self._lock = threading.Lock()
         self._engine: SimulationEngine | None = None
+        self._owner_user_id: int | None = None
 
-    def _build_config_and_plants(self, payload: dict | None):
+    def _resolve_scoped_plants(
+        self, raw_plant_ids, user_id: int | None
+    ) -> list[Plant]:
+        demo_locked = is_demo_read_only(user_id)
+
+        if user_id is None and demo_locked:
+            if isinstance(raw_plant_ids, list) and raw_plant_ids:
+                for pid in raw_plant_ids:
+                    if isinstance(pid, int) and not isinstance(pid, bool):
+                        candidate = db.session.get(Plant, pid)
+                        if candidate is not None and candidate.is_demo:
+                            raise ValidationError(
+                                "Demo plants cannot be modified by the simulator.",
+                                status_code=403,
+                            )
+            raise ValidationError(
+                "Authentication required. Demo plants cannot be modified by the simulator.",
+                status_code=401,
+            )
+
+        if raw_plant_ids is not None:
+            if not isinstance(raw_plant_ids, list) or not raw_plant_ids:
+                raise ValidationError("Field 'plant_ids' must be a non-empty list of IDs.")
+            plant_ids = [
+                parse_int_in_range(pid, "plant_ids[]", minimum=1)
+                for pid in raw_plant_ids
+            ]
+            plants = Plant.query.filter(Plant.id.in_(plant_ids)).order_by(Plant.id.asc()).all()
+            by_id = {p.id: p for p in plants}
+            for pid in plant_ids:
+                plant = by_id.get(pid)
+                if plant is None:
+                    raise ValidationError("Plant not found.", status_code=404)
+                if user_id is not None:
+                    if plant.is_demo:
+                        raise ValidationError(
+                            "Demo plants cannot be modified by the simulator.",
+                            status_code=403,
+                        )
+                    if plant.user_id != user_id:
+                        raise ValidationError("Plant not found.", status_code=404)
+                else:
+                    if plant.user_id is not None:
+                        raise ValidationError("Plant not found.", status_code=404)
+            return plants
+
+        plants = (
+            apply_plant_scope_filter(
+                Plant.query,
+                user_id=user_id,
+                include_demo=(user_id is None),
+            )
+            .order_by(Plant.id.asc())
+            .all()
+        )
+        if not plants:
+            raise ValidationError(
+                "No plants found in database to simulate.", status_code=400
+            )
+        return plants
+
+    def _build_config_and_plants(
+        self, payload: dict | None, user_id: int | None = None
+    ):
         data = payload if isinstance(payload, dict) else {}
 
         duration_hours = parse_int_in_range(
@@ -64,27 +133,7 @@ class SimulationService:
         )
         seed = parse_int_in_range(data.get("seed", 1), "seed", minimum=0, maximum=2_147_483_647)
 
-        raw_plant_ids = data.get("plant_ids")
-        if raw_plant_ids is not None:
-            if not isinstance(raw_plant_ids, list) or not raw_plant_ids:
-                raise ValidationError("Field 'plant_ids' must be a non-empty list of IDs.")
-            plant_ids = [
-                parse_int_in_range(pid, "plant_ids[]", minimum=1)
-                for pid in raw_plant_ids
-            ]
-            plants = Plant.query.filter(Plant.id.in_(plant_ids)).order_by(Plant.id.asc()).all()
-            found_ids = {p.id for p in plants}
-            missing = [pid for pid in plant_ids if pid not in found_ids]
-            if missing:
-                raise ValidationError(
-                    f"Plants not found for IDs: {missing}", status_code=404
-                )
-        else:
-            plants = Plant.query.order_by(Plant.id.asc()).all()
-            if not plants:
-                raise ValidationError(
-                    "No plants found in database to simulate.", status_code=400
-                )
+        plants = self._resolve_scoped_plants(data.get("plant_ids"), user_id=user_id)
 
         initial_moistures = None
         if isinstance(data.get("initial_moistures"), dict):
@@ -170,7 +219,9 @@ class SimulationService:
             )
         db.session.commit()
 
-    def start_simulation(self, payload: dict | None = None) -> dict:
+    def start_simulation(
+        self, payload: dict | None = None, user_id: int | None = None
+    ) -> dict:
         with self._lock:
             if self._engine is not None and self._engine.status == "running":
                 raise SimulationConflictError(
@@ -179,7 +230,7 @@ class SimulationService:
                 )
 
             config, plant_dicts, init_moistures, predef_seq, start_time = (
-                self._build_config_and_plants(payload)
+                self._build_config_and_plants(payload, user_id=user_id)
             )
             engine = SimulationEngine(
                 plants=plant_dicts,
@@ -189,15 +240,25 @@ class SimulationService:
                 start_time=start_time,
             )
             self._engine = engine
+            self._owner_user_id = user_id
             self._record_session_metadata(engine, memory_type="simulation_session")
             return engine.get_status(include_sequence=True)
 
-    def step_simulation(self, payload: dict | None = None) -> dict:
+    def step_simulation(
+        self, payload: dict | None = None, user_id: int | None = None
+    ) -> dict:
+        if user_id is None and is_demo_read_only(None):
+            raise ValidationError("Authentication required.", status_code=401)
         with self._lock:
             if self._engine is None:
                 raise ValidationError(
                     "No simulation session initialized. Call POST /api/simulation/start first.",
                     status_code=400,
+                )
+            if self._owner_user_id != user_id:
+                raise ValidationError(
+                    "No simulation session initialized for your garden.",
+                    status_code=404,
                 )
             if self._engine.status != "running":
                 raise SimulationConflictError(
@@ -228,7 +289,9 @@ class SimulationService:
                 "simulation": self._engine.get_status(include_sequence=False),
             }
 
-    def run_simulation(self, payload: dict | None = None) -> dict:
+    def run_simulation(
+        self, payload: dict | None = None, user_id: int | None = None
+    ) -> dict:
         with self._lock:
             if self._engine is not None and self._engine.status == "running":
                 raise SimulationConflictError(
@@ -238,7 +301,7 @@ class SimulationService:
 
             data = payload if isinstance(payload, dict) else {}
             config, plant_dicts, init_moistures, predef_seq, start_time = (
-                self._build_config_and_plants(data)
+                self._build_config_and_plants(data, user_id=user_id)
             )
             raw_schedule = data.get("water_schedule")
             water_schedule = None
@@ -256,6 +319,7 @@ class SimulationService:
                 start_time=start_time,
             )
             self._engine = engine
+            self._owner_user_id = user_id
             step_outputs = engine.run_all(water_schedule=water_schedule)
             for step_output in step_outputs:
                 self._persist_step_results(step_output, engine.simulation_id)
@@ -269,9 +333,11 @@ class SimulationService:
                 "simulation": engine.get_status(include_sequence=True),
             }
 
-    def get_status(self, include_sequence: bool = False) -> dict:
+    def get_status(
+        self, include_sequence: bool = False, user_id: int | None = None
+    ) -> dict:
         with self._lock:
-            if self._engine is None:
+            if self._engine is None or self._owner_user_id != user_id:
                 return {
                     "simulation_id": None,
                     "status": "idle",
@@ -286,12 +352,11 @@ class SimulationService:
         plant_id: int,
         simulation_id: str | None = None,
         limit: int = 100,
+        user_id: int | None = None,
     ) -> list[SensorReading]:
-        plant = db.session.get(Plant, plant_id)
-        if plant is None:
-            raise ValidationError(
-                f"Plant with id {plant_id} not found.", status_code=404
-            )
+        get_plant_for_read_scope(
+            plant_id, user_id=user_id, allow_demo=(user_id is None)
+        )
         query = SensorReading.query.filter_by(plant_id=plant_id, source="simulated")
         if simulation_id:
             query = query.filter_by(simulation_id=simulation_id)
@@ -301,12 +366,27 @@ class SimulationService:
             .all()
         )
 
-    def reset_simulation(self) -> dict:
+    def reset_simulation(self, user_id: int | None = None) -> dict:
+        if user_id is None and is_demo_read_only(None):
+            raise ValidationError("Authentication required.", status_code=401)
         with self._lock:
+            if self._engine is not None and self._owner_user_id != user_id:
+                raise ValidationError(
+                    "No active simulation for your garden.", status_code=404
+                )
             previous_id = self._engine.simulation_id if self._engine else None
             self._engine = None
+            self._owner_user_id = None
 
-        preserved_count = SensorReading.query.filter_by(source="simulated").count()
+        preserved_count = (
+            apply_plant_scope_filter(
+                SensorReading.query.join(Plant).filter(
+                    SensorReading.source == "simulated"
+                ),
+                user_id=user_id,
+                include_demo=(user_id is None),
+            ).count()
+        )
         return {
             "status": "idle",
             "previous_simulation_id": previous_id,

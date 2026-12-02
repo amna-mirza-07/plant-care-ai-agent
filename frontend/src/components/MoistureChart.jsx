@@ -36,17 +36,13 @@ function CustomTooltip({ active, payload }) {
   const point = payload[0].payload;
 
   return (
-    <div className="rounded-xl border border-emerald-100 bg-white px-3.5 py-2.5 shadow-lg">
-      <p className="text-xs font-semibold text-slate-800">{point.time}</p>
-      <p className="mt-1 text-xs text-emerald-700">
-        Soil wetness: <strong>{point.moisture}%</strong>
+    <div className="rounded-2xl bg-[#FFFDF9] px-3.5 py-2.5 shadow-lg ring-1 ring-[#E2DACB]">
+      <p className="text-xs font-semibold text-[#1C2A22]">{point.time}</p>
+      <p className="mt-1 text-xs text-[#275837]">
+        Estimated soil level: <strong>{point.moisture}%</strong>
       </p>
-      <p className="text-[11px] text-slate-500">
-        Happy range: {point.optimalMin}–{point.optimalMax}% • Room warmth:{' '}
-        {point.temp}°C
-      </p>
-      <p className="mt-0.5 text-[10px] font-medium text-slate-400">
-        {point.source === 'simulated' ? 'Practice check-in' : 'Saved check-in'}
+      <p className="text-[11px] text-[#6B766E]">
+        Comfort range: {point.optimalMin}–{point.optimalMax}%
       </p>
     </div>
   );
@@ -83,7 +79,6 @@ export default function MoistureChart({ plant, readings: propReadings }) {
       moisture: Number(r.moisture),
       optimalMin: plant.optimalMoisture[0],
       optimalMax: plant.optimalMoisture[1],
-      temp: Number(r.temperature ?? plant.temperature),
       source: r.source || 'real',
     }));
   }, [plant, rawReadings, range]);
@@ -97,35 +92,33 @@ export default function MoistureChart({ plant, readings: propReadings }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.05 }}
-      className="rounded-2xl border border-emerald-100/90 bg-white p-5 shadow-card sm:p-6"
+      className="botanical-card p-5 sm:p-6"
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF3EC] text-[#275837]">
               <Droplets className="h-4 w-4" />
             </span>
-            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              How wet has the soil been?
+            <h2 className="font-display text-lg font-semibold text-[#163828]">
+              Care &amp; Watering Rhythm
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            History for <strong>{plant.name}</strong> • Happy range{' '}
-            {plant.optimalMoisture[0]}%–{plant.optimalMoisture[1]}% ({data.length}{' '}
-            check-ins)
+          <p className="mt-1 text-xs text-[#627B67]">
+            Recorded check-in trend for <strong>{plant.name}</strong> ({data.length} entries)
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-emerald-100 bg-[#f5f8f6] p-1">
+        <div className="inline-flex rounded-2xl bg-[#F3EDE1] p-1">
           {timeframes.map((tf) => (
             <button
               key={tf.key}
               type="button"
               onClick={() => setRange(tf.key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 range === tf.key
-                  ? 'bg-forest-800 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-forest-900'
+                  ? 'bg-[#163828] text-white shadow-soft'
+                  : 'text-[#526056] hover:text-[#163828]'
               }`}
             >
               {tf.label}
@@ -135,22 +128,22 @@ export default function MoistureChart({ plant, readings: propReadings }) {
       </div>
 
       {isLoading ? (
-        <div className="flex h-64 items-center justify-center gap-2 text-xs text-slate-500 sm:h-72">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-          Loading soil history...
+        <div className="flex h-60 items-center justify-center gap-2 text-xs text-[#627B67]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#275837]" />
+          Loading watering rhythm...
         </div>
       ) : data.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] px-4 text-center sm:h-72">
-          <Droplets className="h-7 w-7 text-emerald-500" />
-          <p className="mt-2 text-sm font-semibold text-slate-800">
-            No soil history yet
+        <div className="flex h-60 flex-col items-center justify-center rounded-2xl bg-[#F4EFE4]/60 px-4 text-center">
+          <Droplets className="h-7 w-7 text-[#49614E]" />
+          <p className="mt-2 text-sm font-semibold text-[#1C2A22]">
+            No history logged yet
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Give your plant a drink or check back later to see how the soil dries over time.
+          <p className="mt-1 text-xs text-[#6B766E]">
+            Log a watering or soil check to start tracking how this plant behaves over time.
           </p>
         </div>
       ) : (
-        <div className="h-64 w-full sm:h-72">
+        <div className="h-60 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={data}
@@ -158,24 +151,24 @@ export default function MoistureChart({ plant, readings: propReadings }) {
             >
               <defs>
                 <linearGradient id="moistureFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#397049" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#397049" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#e2ece6"
+                stroke="#EAE2D3"
               />
               <XAxis
                 dataKey="time"
-                tick={{ fill: '#64748b', fontSize: 11 }}
+                tick={{ fill: '#6B766E', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fill: '#64748b', fontSize: 12 }}
+                tick={{ fill: '#6B766E', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 unit="%"
@@ -183,21 +176,21 @@ export default function MoistureChart({ plant, readings: propReadings }) {
               <Tooltip content={<CustomTooltip />} />
               <ReferenceLine
                 y={plant.optimalMoisture[0]}
-                stroke="#f59e0b"
+                stroke="#C5756E"
                 strokeDasharray="4 4"
               />
               <ReferenceLine
                 y={plant.optimalMoisture[1]}
-                stroke="#059669"
+                stroke="#397049"
                 strokeDasharray="4 4"
               />
               <Area
                 type="monotone"
                 dataKey="moisture"
-                stroke="#059669"
-                strokeWidth={2.5}
+                stroke="#275837"
+                strokeWidth={2.25}
                 fill="url(#moistureFill)"
-                activeDot={{ r: 5, fill: '#059669', stroke: '#fff', strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: '#163828', stroke: '#FAF7F0', strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>

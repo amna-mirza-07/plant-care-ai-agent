@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Check, Menu, Search, Sparkles } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  Check,
+  Compass,
+  LogIn,
+  LogOut,
+  Menu,
+  Search,
+  Sparkles,
+  UserPlus,
+} from 'lucide-react';
 import { usePlantCare } from '../hooks/usePlantCare';
 
 export default function Header({ onOpenMenu }) {
   const {
+    isAuthenticated,
+    user,
     alerts,
     stats,
     searchQuery,
     setSearchQuery,
     runAiDiagnostic,
     resolveAlertItem,
+    logout,
   } = usePlantCare();
   const [showAlerts, setShowAlerts] = useState(false);
   const alertsRef = useRef(null);
@@ -44,131 +57,171 @@ export default function Header({ onOpenMenu }) {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    navigate('/plants');
+    if (isAuthenticated) {
+      navigate('/plants');
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-emerald-100/80 bg-white/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-[#EAE2D3]/80 bg-[#FAF7F0]/88 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-3.5 sm:px-7 lg:px-10">
         <div className="flex flex-1 items-center gap-3">
           <button
             type="button"
             onClick={onOpenMenu}
             aria-label="Open garden menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-forest-900 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#163828] shadow-soft ring-1 ring-[#E2DACB] transition hover:bg-[#F3EDE1] focus:outline-none focus:ring-2 focus:ring-[#397049]/40 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
-          <form
-            onSubmit={handleSearchSubmit}
-            className="relative w-full max-w-md"
-          >
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              aria-label="Search your plants"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by plant name, room, or how it's doing..."
-              className="w-full rounded-xl border border-emerald-100 bg-[#f7faf8] py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-          </form>
+          {isAuthenticated ? (
+            <form
+              onSubmit={handleSearchSubmit}
+              className="relative w-full max-w-md"
+            >
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A8A7E]" />
+              <input
+                type="text"
+                aria-label="Search your plants"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search plants, rooms, or care notes..."
+                className="w-full rounded-2xl bg-[#FFFDF9] py-2.5 pl-11 pr-4 text-sm text-[#1C2A22] placeholder:text-[#8A968D] shadow-soft ring-1 ring-[#E6DFD1] transition focus:outline-none focus:ring-2 focus:ring-[#397049]/30"
+              />
+            </form>
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#EEF3EC] px-3.5 py-1.5 text-xs font-semibold text-[#1E4731]">
+              <Compass className="h-3.5 w-3.5 text-[#397049]" />
+              <span>Explore Plants • Botanical Library</span>
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="relative" ref={alertsRef}>
+        {isAuthenticated ? (
+          <div className="flex items-center gap-2.5">
+            <div className="relative" ref={alertsRef}>
+              <button
+                type="button"
+                onClick={() => setShowAlerts((prev) => !prev)}
+                aria-label="Open garden reminders"
+                aria-expanded={showAlerts}
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#33463B] shadow-soft ring-1 ring-[#E6DFD1] transition hover:bg-[#F3EDE1] focus:outline-none focus:ring-2 focus:ring-[#397049]/40"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+                {openAlerts.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C5756E] px-1 text-[11px] font-bold text-white shadow-sm">
+                    {openAlerts.length}
+                  </span>
+                )}
+              </button>
+
+              {showAlerts && (
+                <div
+                  role="region"
+                  aria-label="Plants needing attention"
+                  className="absolute right-0 mt-2.5 w-80 rounded-3xl bg-[#FFFDF9] p-4 shadow-xl ring-1 ring-[#E2DACB]"
+                >
+                  <div className="mb-3 flex items-center justify-between px-1">
+                    <span className="font-display text-sm font-semibold text-[#1C2A22]">
+                      Gentle Reminders
+                    </span>
+                    <span className="rounded-full bg-[#EEF3EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#275837]">
+                      {openAlerts.length} open
+                    </span>
+                  </div>
+                  {openAlerts.length === 0 ? (
+                    <p className="rounded-2xl bg-[#EEF3EC] px-3.5 py-3 text-xs text-[#275837]">
+                      Your garden feels balanced and calm today.
+                    </p>
+                  ) : (
+                    <div className="max-h-72 space-y-2.5 overflow-y-auto">
+                      {openAlerts.map((alert) => (
+                        <div
+                          key={alert.id}
+                          className="rounded-2xl bg-[#FDF5F4] p-3 ring-1 ring-[#F2CFCB]/60"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAlerts(false);
+                                navigate(`/plants/${alert.plant_id}`);
+                              }}
+                              className="text-left focus:outline-none"
+                            >
+                              <p className="text-xs font-semibold text-[#1C2A22] hover:text-[#275837]">
+                                {alert.plant_name || `Plant #${alert.plant_id}`}
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-snug text-[#5D534B]">
+                                {alert.message}
+                              </p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => resolveAlertItem(alert.id)}
+                              title="Mark as handled"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#FFFDF9] px-2.5 py-1 text-[10px] font-semibold text-[#275837] ring-1 ring-[#D8E2D3] transition hover:bg-[#EEF3EC]"
+                            >
+                              <Check className="h-3 w-3" />
+                              Done
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
-              onClick={() => setShowAlerts((prev) => !prev)}
-              aria-label="Open plant reminders"
-              aria-expanded={showAlerts}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              onClick={runAiDiagnostic}
+              disabled={stats.total === 0}
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#163828] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] shadow-soft transition hover:bg-[#224F3A] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#397049]/50 disabled:opacity-50"
             >
-              <Bell className="h-[18px] w-[18px]" />
-              {openAlerts.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[11px] font-bold text-white shadow-sm">
-                  {openAlerts.length}
-                </span>
-              )}
+              <Sparkles className="h-3.5 w-3.5 text-[#E8C5BF]" />
+              <span className="hidden sm:inline">Quick Plant Check</span>
             </button>
 
-            {showAlerts && (
-              <div
-                role="region"
-                aria-label="Plants needing attention"
-                className="absolute right-0 mt-2 w-80 rounded-2xl border border-emerald-100 bg-white p-3 shadow-xl"
-              >
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <span className="text-xs font-semibold text-slate-800">
-                    Your plants need attention
-                  </span>
-                  <span className="text-[11px] font-medium text-emerald-700">
-                    {openAlerts.length} to check
-                  </span>
-                </div>
-                {openAlerts.length === 0 ? (
-                  <p className="rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">
-                    All of your plants look happy right now.
-                  </p>
-                ) : (
-                  <div className="max-h-72 space-y-2 overflow-y-auto">
-                    {openAlerts.map((alert) => (
-                      <div
-                        key={alert.id}
-                        className="rounded-xl border border-amber-100 bg-amber-50/40 p-2.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowAlerts(false);
-                              navigate(`/plants/${alert.plant_id}`);
-                            }}
-                            className="text-left focus:outline-none"
-                          >
-                            <p className="text-xs font-semibold text-slate-800 hover:text-emerald-700">
-                              {alert.plant_name || `Plant #${alert.plant_id}`}
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                              {alert.message}
-                            </p>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => resolveAlertItem(alert.id)}
-                            title="Mark as handled"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                          >
-                            <Check className="h-3 w-3" />
-                            Done
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+            <span className="hidden rounded-2xl bg-[#EEF3EC] px-3.5 py-2 text-xs font-semibold text-[#163828] sm:inline-flex">
+              {user?.name}
+            </span>
 
-          <button
-            type="button"
-            onClick={runAiDiagnostic}
-            disabled={stats.total === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-forest-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-50"
-          >
-            <Sparkles className="h-4 w-4 text-emerald-300" />
-            <span className="hidden sm:inline">Check My Plant</span>
-          </button>
-
-          <div
-            aria-hidden="true"
-            className="hidden h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-forest-900 sm:flex"
-          >
-            🌱
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              title="Sign out"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFFDF9] text-[#5B675E] shadow-soft ring-1 ring-[#E6DFD1] transition hover:bg-[#FDF5F4] hover:text-[#9B4F49] focus:outline-none focus:ring-2 focus:ring-[#C5756E]/40"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-[#FFFDF9] px-4 py-2 text-xs font-semibold text-[#163828] shadow-soft ring-1 ring-[#DFD6C5] transition hover:bg-[#F3EDE1]"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              Sign In
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-[#163828] px-4 py-2 text-xs font-semibold text-[#FFFDF9] shadow-soft transition hover:bg-[#224F3A]"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-[#E8C5BF]" />
+              Create Garden
+            </Link>
+          </div>
+        )}
       </div>
     </header>
   );

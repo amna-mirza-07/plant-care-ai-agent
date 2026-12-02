@@ -7,11 +7,11 @@ from models.sensor_reading import SensorReading
 
 
 def seed_demo_data() -> bool:
-    """Seed six demo plants and initial readings only when the database is empty.
+    """Seed six demo plants and initial readings only when shared demo plants do not exist.
 
-    Returns True if seed data was inserted, False if records already existed.
+    Returns True if seed data was inserted, False if demo plants already existed.
     """
-    if db.session.query(Plant.id).first() is not None:
+    if Plant.query.filter_by(is_demo=True).first() is not None:
         return False
 
     now = datetime.now(timezone.utc)
@@ -19,6 +19,8 @@ def seed_demo_data() -> bool:
     demo_plants = [
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Monstera Deliciosa",
                 scientific_name="Monstera deliciosa",
                 plant_type="Tropical Aroid",
@@ -32,6 +34,15 @@ def seed_demo_data() -> bool:
                 status="Healthy",
                 watering_frequency=5,
                 last_watered=now - timedelta(days=2),
+                photo_url="/images/plants/monstera.jpg",
+                environment="indoor",
+                pot_or_area="10-inch ceramic pot",
+                soil_type="Chunky aroid potting mix",
+                soil_condition="slightly_moist",
+                sunlight_exposure="bright_indirect",
+                temperature_known=True,
+                plant_condition="healthy",
+                last_soil_check_at=now - timedelta(days=1),
             ),
             "history": [
                 (48, 54.0, 22.4, 6.0),
@@ -42,6 +53,8 @@ def seed_demo_data() -> bool:
         },
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Fiddle Leaf Fig",
                 scientific_name="Ficus lyrata",
                 plant_type="Indoor Tree",
@@ -55,6 +68,15 @@ def seed_demo_data() -> bool:
                 status="Needs Water",
                 watering_frequency=6,
                 last_watered=now - timedelta(days=6),
+                photo_url="/images/plants/fiddle-leaf-fig.jpg",
+                environment="indoor",
+                pot_or_area="12-inch planter pot",
+                soil_type="Well-draining indoor potting mix",
+                soil_condition="dry",
+                sunlight_exposure="bright_indirect",
+                temperature_known=True,
+                plant_condition="drooping",
+                last_soil_check_at=now - timedelta(hours=12),
             ),
             "history": [
                 (48, 47.0, 23.8, 7.2),
@@ -64,6 +86,8 @@ def seed_demo_data() -> bool:
         },
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Calathea Orbifolia",
                 scientific_name="Goeppertia orbifolia",
                 plant_type="Prayer Plant",
@@ -77,6 +101,15 @@ def seed_demo_data() -> bool:
                 status="Attention",
                 watering_frequency=4,
                 last_watered=now - timedelta(days=4),
+                photo_url="/images/plants/calathea.jpg",
+                environment="indoor",
+                pot_or_area="8-inch nursery pot",
+                soil_type="Moisture-retentive coco coir mix",
+                soil_condition="slightly_moist",
+                sunlight_exposure="partial_sun",
+                temperature_known=True,
+                plant_condition="healthy",
+                last_soil_check_at=now - timedelta(days=1),
             ),
             "history": [
                 (48, 58.0, 21.5, 4.4),
@@ -86,6 +119,8 @@ def seed_demo_data() -> bool:
         },
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Snake Plant",
                 scientific_name="Dracaena trifasciata",
                 plant_type="Succulent",
@@ -99,6 +134,15 @@ def seed_demo_data() -> bool:
                 status="Healthy",
                 watering_frequency=18,
                 last_watered=now - timedelta(days=11),
+                photo_url="/images/plants/snake-plant.jpg",
+                environment="indoor",
+                pot_or_area="8-inch minimalist ceramic pot",
+                soil_type="Sandy succulent & cactus mix",
+                soil_condition="dry",
+                sunlight_exposure="partial_sun",
+                temperature_known=True,
+                plant_condition="healthy",
+                last_soil_check_at=now - timedelta(days=3),
             ),
             "history": [
                 (48, 32.0, 22.1, 5.0),
@@ -108,6 +152,8 @@ def seed_demo_data() -> bool:
         },
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Peace Lily",
                 scientific_name="Spathiphyllum wallisii",
                 plant_type="Flowering Foliage",
@@ -121,6 +167,15 @@ def seed_demo_data() -> bool:
                 status="Healthy",
                 watering_frequency=5,
                 last_watered=now - timedelta(days=3),
+                photo_url="/images/plants/peace-lily.jpg",
+                environment="indoor",
+                pot_or_area="9-inch ceramic pot",
+                soil_type="Loamy indoor potting soil",
+                soil_condition="slightly_moist",
+                sunlight_exposure="partial_sun",
+                temperature_known=True,
+                plant_condition="healthy",
+                last_soil_check_at=now - timedelta(days=1),
             ),
             "history": [
                 (48, 68.0, 22.4, 4.7),
@@ -130,6 +185,8 @@ def seed_demo_data() -> bool:
         },
         {
             "plant": Plant(
+                user_id=None,
+                is_demo=True,
                 name="Golden Pothos",
                 scientific_name="Epipremnum aureum",
                 plant_type="Trailing Vine",
@@ -143,6 +200,15 @@ def seed_demo_data() -> bool:
                 status="Healthy",
                 watering_frequency=7,
                 last_watered=now - timedelta(days=4),
+                photo_url="/images/plants/golden-pothos.jpg",
+                environment="indoor",
+                pot_or_area="7-inch hanging ceramic pot",
+                soil_type="Standard indoor potting mix",
+                soil_condition="slightly_moist",
+                sunlight_exposure="bright_indirect",
+                temperature_known=True,
+                plant_condition="new_growth",
+                last_soil_check_at=now - timedelta(days=2),
             ),
             "history": [
                 (48, 62.0, 22.9, 5.4),

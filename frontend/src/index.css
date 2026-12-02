@@ -4,13 +4,32 @@
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f5f8f6;
-    color: #0f172a;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #FAF7F0;
+    color: #1C2A22;
+  }
+
+  h1, h2, .font-botanical {
+    font-family: 'Fraunces', Georgia, serif;
+    letter-spacing: -0.015em;
   }
 }
 
-/* Subtle custom scrollbar for feed and chat areas */
+@layer components {
+  .botanical-card {
+    @apply rounded-3xl bg-[#FFFDF9] shadow-card ring-1 ring-[#EAE2D3]/80 transition-all duration-200;
+  }
+
+  .botanical-surface {
+    @apply rounded-2xl bg-[#F4EFE4]/70;
+  }
+
+  .botanical-input {
+    @apply w-full rounded-2xl border border-[#DFD6C5] bg-[#FCFBF7] px-4 py-2.5 text-sm text-[#1C2A22] placeholder:text-[#8B978E] transition focus:border-[#397049] focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#397049]/20;
+  }
+}
+
+/* Subtle organic scrollbar for feed and chat areas */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -21,10 +40,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #D3C9B6;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #B4A791;
 }

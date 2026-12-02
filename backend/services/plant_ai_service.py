@@ -10,6 +10,7 @@ from models.alert import Alert
 from models.care_action import CareAction
 from models.plant import Plant
 from models.sensor_reading import SensorReading
+from services.garden_scope import apply_plant_scope_filter, get_plant_for_read_scope
 from services.groq_service import GroqService, GroqServiceError
 from services.validation import ValidationError
 
@@ -68,12 +69,12 @@ class PlantAIService:
             "recommendations": cleaned_recs[:6],
         }
 
-    def _build_plant_context(self, plant_id: int) -> dict[str, Any]:
-        plant = db.session.get(Plant, plant_id)
-        if plant is None:
-            raise ValidationError(
-                f"Plant with id {plant_id} not found.", status_code=404
-            )
+    def _build_plant_context(
+        self, plant_id: int, user_id: int | None = None
+    ) -> dict[str, Any]:
+        plant = get_plant_for_read_scope(
+            plant_id, user_id=user_id, allow_demo=True
+        )
 
         readings = (
             SensorReading.query.filter_by(plant_id=plant_id)
@@ -170,11 +171,29 @@ class PlantAIService:
             "simulation_history_summary": sim_summary,
         }
 
-    def _build_greenhouse_context(self) -> dict[str, Any]:
-        plants = Plant.query.order_by(Plant.id.asc()).all()
-        open_alerts = Alert.query.filter_by(is_resolved=False).all()
+    def _build_greenhouse_context(
+        self, user_id: int | None = None
+    ) -> dict[str, Any]:
+        include_demo = user_id is None
+        plants = (
+            apply_plant_scope_filter(
+                Plant.query, user_id=user_id, include_demo=include_demo
+            )
+            .order_by(Plant.id.asc())
+            .all()
+        )
+        open_alerts = apply_plant_scope_filter(
+            Alert.query.join(Plant).filter(Alert.is_resolved.is_(False)),
+            user_id=user_id,
+            include_demo=include_demo,
+        ).all()
         recent_actions = (
-            CareAction.query.order_by(CareAction.created_at.desc(), CareAction.id.desc())
+            apply_plant_scope_filter(
+                CareAction.query.join(Plant),
+                user_id=user_id,
+                include_demo=include_demo,
+            )
+            .order_by(CareAction.created_at.desc(), CareAction.id.desc())
             .limit(5)
             .all()
         )
@@ -190,10 +209,14 @@ class PlantAIService:
                     "id": p.id,
                     "name": p.name,
                     "location": p.location,
+                    "environment": p.environment,
+                    "soil_condition": p.soil_condition,
+                    "plant_condition": p.plant_condition,
                     "moisture": p.moisture,
                     "target_range": [p.target_moisture_min, p.target_moisture_max],
                     "status": p.status,
-                    "temperature": p.temperature,
+                    "temperature_known": bool(p.temperature_known),
+                    "temperature": p.temperature if p.temperature_known else None,
                     "light_hours": p.light_hours,
                 }
             )
@@ -302,8 +325,13 @@ class PlantAIService:
         if open_alerts:
             recs.append(f"Quick reminder: {open_alerts[0]['message']}")
         else:
+            temp_phrase = (
+                f"around {p['temperature']}°C"
+                if p.get("temperature_known") and p.get("temperature") is not None
+                else "in its current spot"
+            )
             recs.append(
-                f"Keep {p['name']} in {p['location']} around {p['temperature']}°C with roughly {p['light_hours']} hours of light."
+                f"Keep {p['name']} in {p['location']} {temp_phrase} with {p.get('sunlight_exposure', 'appropriate').replace('_', ' ')}."
             )
         return recs
 
@@ -317,24 +345,28 @@ class PlantAIService:
 
         if p["moisture"] < p["target_moisture_min"]:
             condition_summary = (
-                f"{p['name']} in {p['location']} is getting dry — the soil is at {p['moisture']}%, "
-                f"below its happy range of {p['target_moisture_min']}–{p['target_moisture_max']}%."
+                f"{p['name']} in {p['location']} is getting dry — check whether watering is needed "
+                f"(estimated soil level {p['moisture']}% vs {p['target_moisture_min']}–{p['target_moisture_max']}% comfort range)."
             )
-            risk_note = "If the soil dries out more, the leaves may start to droop."
+            risk_note = "If the soil feels dry below the surface, watering soon can prevent leaf droop."
         elif p["moisture"] > p["target_moisture_max"]:
             condition_summary = (
-                f"{p['name']} in {p['location']} already has plenty of water ({p['moisture']}%), "
-                f"which is above its {p['target_moisture_min']}–{p['target_moisture_max']}% comfort range."
+                f"{p['name']} in {p['location']} already appears plenty wet (reported/estimated {p['moisture']}%), "
+                f"above its {p['target_moisture_min']}–{p['target_moisture_max']}% comfort range."
             )
             risk_note = "Watering again too soon can leave the roots sitting in soggy soil."
         else:
+            temp_detail = (
+                f", temperature entered as {p['temperature']}°C"
+                if p.get("temperature_known") and p.get("temperature") is not None
+                else ", temperature not entered"
+            )
             condition_summary = (
-                f"{p['name']} in {p['location']} looks happy! The soil is {p['moisture']}% damp "
-                f"(happy range {p['target_moisture_min']}–{p['target_moisture_max']}%), "
-                f"the room is {p['temperature']}°C, and it gets about {p['light_hours']} hours of light."
+                f"{p['name']} in {p['location']} looks steady! Soil check status is {p.get('soil_condition', 'not_checked').replace('_', ' ')} "
+                f"(estimated {p['moisture']}% vs {p['target_moisture_min']}–{p['target_moisture_max']}% range{temp_detail})."
             )
             risk_note = (
-                f"Over the next {mb.get('prediction_horizon', 3)} hours, soil wetness is likely to settle near {mb.get('predicted_moisture')}%"
+                f"Estimate only (not a measurement): over the next {mb.get('prediction_horizon', 3)} hours, soil wetness may trend near {mb.get('predicted_moisture')}%"
                 if mb.get("predicted_moisture") is not None
                 else "No watering problems expected right now."
             )
@@ -427,8 +459,10 @@ class PlantAIService:
             "You are a warm, friendly Plant Helper talking to an everyday beginner gardener. "
             "Use simple, clear, everyday English — avoid technical, AI, or database jargon "
             "(never say 'Simple Reflex', 'Model-Based', 'telemetry', 'SQLite', 'hypoxia', or 'authoritative agent'). "
-            "ONLY state facts, readings, plant names, reminders, and care status present in the provided JSON context. "
-            "NEVER invent readings or claim a plant was watered if it was not. "
+            "ONLY state facts, observations, plant names, reminders, and care status present in the provided JSON context. "
+            "Clearly separate user-reported facts from estimates, say when something is an estimate (never present estimated soil wetness as a real sensor measurement), "
+            "treat temperature as unknown whenever temperature_known is false, frame watering guidance as checking the soil before watering, "
+            "never claim a photo was visually analyzed unless visual observations are explicitly included, and NEVER claim a plant was watered if it was not. "
             "Respond strictly as a JSON object with keys: "
             '"answer" (string, friendly and easy to follow) and "recommendations" (array of 2 to 4 short, practical tips).'
         )
@@ -467,9 +501,12 @@ class PlantAIService:
             return None, exc.code
 
     def analyze_plant(
-        self, plant_id: int, focus_question: str | None = None
+        self,
+        plant_id: int,
+        focus_question: str | None = None,
+        user_id: int | None = None,
     ) -> dict[str, Any]:
-        context = self._build_plant_context(plant_id)
+        context = self._build_plant_context(plant_id, user_id=user_id)
         instruction = (
             "Explain this plant's current condition, why it may need attention, "
             "recommended care actions, potential risks, and how both Python agents evaluated it."
@@ -504,14 +541,17 @@ class PlantAIService:
         )
 
     def explain_decision(
-        self, plant_id: int, agent_type: str | None = None
+        self,
+        plant_id: int,
+        agent_type: str | None = None,
+        user_id: int | None = None,
     ) -> dict[str, Any]:
         if agent_type is not None and agent_type not in ("simple_reflex", "model_based"):
             raise ValidationError(
                 "Field 'agent_type' must be 'simple_reflex' or 'model_based'."
             )
 
-        context = self._build_plant_context(plant_id)
+        context = self._build_plant_context(plant_id, user_id=user_id)
         target_label = (
             agent_type.replace("_", " ")
             if agent_type
@@ -555,6 +595,7 @@ class PlantAIService:
         message: str,
         history: list[dict[str, Any]] | None = None,
         plant_id: int | None = None,
+        user_id: int | None = None,
     ) -> dict[str, Any]:
         if not isinstance(message, str) or not message.strip():
             raise ValidationError("Field 'message' must be a non-empty string.")
@@ -596,7 +637,7 @@ class PlantAIService:
                 )
 
         if plant_id is not None:
-            context = self._build_plant_context(plant_id)
+            context = self._build_plant_context(plant_id, user_id=user_id)
             public_context = {
                 "scope": "plant",
                 "plant": context["plant"],
@@ -604,7 +645,7 @@ class PlantAIService:
                 "alerts": context["alerts"],
             }
         else:
-            context = self._build_greenhouse_context()
+            context = self._build_greenhouse_context(user_id=user_id)
             public_context = {
                 "scope": "greenhouse",
                 "total_plants": context["total_plants"],

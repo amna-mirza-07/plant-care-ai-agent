@@ -115,7 +115,7 @@ def get_plant_memories(
     return [r.to_dict() for r in rows]
 
 
-def get_evaluation_by_id(evaluation_id: str) -> dict | None:
+def get_evaluation_record_by_id(evaluation_id: str) -> AgentMemory | None:
     rows = (
         AgentMemory.query.filter_by(memory_type="agent_evaluation")
         .order_by(AgentMemory.created_at.desc(), AgentMemory.id.desc())
@@ -124,5 +124,10 @@ def get_evaluation_by_id(evaluation_id: str) -> dict | None:
     for row in rows:
         data = row.memory_data or {}
         if data.get("evaluation_id") == evaluation_id:
-            return data
+            return row
     return None
+
+
+def get_evaluation_by_id(evaluation_id: str) -> dict | None:
+    row = get_evaluation_record_by_id(evaluation_id)
+    return dict(row.memory_data) if row and isinstance(row.memory_data, dict) else None

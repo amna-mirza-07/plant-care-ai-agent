@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 
+from services.garden_scope import get_request_user_id
 from services.plant_ai_service import PlantAIService
 from services.validation import ValidationError, parse_int_in_range, require_json_dict
 
@@ -27,10 +28,12 @@ def ai_chat():
         if raw_plant_id is not None
         else None
     )
+    user_id = get_request_user_id()
     result = _get_ai_service().chat(
         message=data.get("message"),
         history=data.get("history"),
         plant_id=plant_id,
+        user_id=user_id,
     )
     return jsonify({"success": True, **result}), 200
 
@@ -55,8 +58,9 @@ def ai_analyze_plant(plant_id: int):
         if not focus_question:
             focus_question = None
 
+    user_id = get_request_user_id()
     result = _get_ai_service().analyze_plant(
-        plant_id=plant_id, focus_question=focus_question
+        plant_id=plant_id, focus_question=focus_question, user_id=user_id
     )
     return jsonify({"success": True, **result}), 200
 
@@ -75,7 +79,8 @@ def ai_explain_decision(plant_id: int):
     if agent_type is not None and not isinstance(agent_type, str):
         raise ValidationError("Field 'agent_type' must be a string.")
 
+    user_id = get_request_user_id()
     result = _get_ai_service().explain_decision(
-        plant_id=plant_id, agent_type=agent_type
+        plant_id=plant_id, agent_type=agent_type, user_id=user_id
     )
     return jsonify({"success": True, **result}), 200

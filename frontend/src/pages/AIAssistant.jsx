@@ -6,9 +6,9 @@ import { usePlantCare } from '../hooks/usePlantCare';
 import { getApiErrorMessage, sendAiChat } from '../services/api';
 
 const quickPrompts = [
-  'Which plants need water today?',
+  'Which plants might need a soil check today?',
   'How are all my plants doing?',
-  'Why does my Fiddle Leaf Fig need care?',
+  'What should I check before watering?',
 ];
 
 export default function AIAssistant() {
@@ -20,7 +20,9 @@ export default function AIAssistant() {
     {
       id: 'm-1',
       role: 'assistant',
-      text: `Hi! I'm your Plant Helper. I'm currently looking after ${stats.total} plants (average soil wetness: ${stats.avgMoisture}%). Ask me which plant needs water, why leaves might look sad, or how to care for a specific plant.`,
+      text: `Hi there! I'm your Plant Helper. I can see ${stats.total} ${
+        stats.total === 1 ? 'plant' : 'plants'
+      } in your garden. Ask me about watering schedules, yellowing leaves, sunlight, or pick a specific plant above.`,
       recommendations: [],
       mode: aiHealth?.status === 'ready' ? 'groq' : 'fallback',
     },
@@ -78,18 +80,22 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-wrap items-end justify-between gap-3"
       >
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3EC] px-3 py-1 text-[11px] font-semibold text-[#275837]">
+            <Sparkles className="h-3.5 w-3.5 text-[#C5756E]" />
+            Botanical Advice
+          </span>
+          <h1 className="mt-2 font-display text-2xl font-semibold text-[#163828] sm:text-3xl">
             Ask Plant Helper
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Ask everyday questions about watering, sunlight, or what your plants need.
+          <p className="mt-1 text-sm text-[#526056]">
+            Friendly everyday guidance grounded in your plant profiles and saved updates.
           </p>
         </div>
 
@@ -98,19 +104,19 @@ export default function AIAssistant() {
             aria-label="Choose a plant to ask about"
             value={selectedPlantId}
             onChange={(e) => setSelectedPlantId(e.target.value)}
-            className="rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className="rounded-2xl border border-[#DFD6C5] bg-[#FFFDF9] px-3.5 py-2 text-xs font-semibold text-[#1C2A22] focus:border-[#397049] focus:outline-none"
           >
             <option value="">All My Plants ({plants.length})</option>
             {plants.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} ({p.moisture}% damp)
+                {p.name} ({p.soilConditionLabel})
               </option>
             ))}
           </select>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-            <Sparkles className="h-3.5 w-3.5" />
-            {aiHealth?.configured ? 'Smart Helper Online' : 'Built-in Care Guide'}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3EC] px-3 py-1.5 text-xs font-semibold text-[#275837]">
+            <Bot className="h-3.5 w-3.5" />
+            {aiHealth?.configured ? 'Smart Helper Ready' : 'Built-in Care Guide'}
           </span>
         </div>
       </motion.div>
@@ -122,18 +128,15 @@ export default function AIAssistant() {
             type="button"
             disabled={sending}
             onClick={() => handleSend(prompt)}
-            className="rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50"
+            className="rounded-2xl bg-[#FFFDF9] px-4 py-2 text-xs font-semibold text-[#163828] shadow-soft ring-1 ring-[#E2DACB] transition hover:bg-[#F3EDE1] disabled:opacity-50"
           >
             {prompt}
           </button>
         ))}
       </div>
 
-      <div className="flex h-[480px] flex-col justify-between rounded-2xl border border-emerald-100 bg-white p-4 shadow-card sm:p-5">
-        <div
-          aria-live="polite"
-          className="space-y-4 overflow-y-auto pr-1"
-        >
+      <div className="botanical-card flex h-[500px] flex-col justify-between p-5 sm:p-6">
+        <div aria-live="polite" className="space-y-4 overflow-y-auto pr-1">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -142,10 +145,10 @@ export default function AIAssistant() {
               }`}
             >
               <div
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${
                   msg.role === 'assistant'
-                    ? 'bg-forest-900 text-emerald-300'
-                    : 'bg-emerald-100 text-forest-900'
+                    ? 'bg-[#163828] text-[#E8C5BF]'
+                    : 'bg-[#EEF3EC] text-[#163828]'
                 }`}
               >
                 {msg.role === 'assistant' ? (
@@ -158,20 +161,20 @@ export default function AIAssistant() {
               <div
                 className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   msg.role === 'assistant'
-                    ? 'bg-[#f5f8f6] text-slate-800'
-                    : 'bg-forest-800 text-white'
+                    ? 'bg-[#F4EFE4]/75 text-[#1C2A22]'
+                    : 'bg-[#163828] text-[#FFFDF9]'
                 }`}
               >
                 <p>{msg.text}</p>
                 {msg.recommendations && msg.recommendations.length > 0 && (
-                  <ul className="mt-2 list-inside list-disc space-y-1 border-t border-emerald-100 pt-2 text-xs text-emerald-900">
+                  <ul className="mt-2.5 list-inside list-disc space-y-1 border-t border-[#E2DACB] pt-2 text-xs text-[#275837]">
                     {msg.recommendations.map((rec, i) => (
                       <li key={i}>{rec}</li>
                     ))}
                   </ul>
                 )}
                 {msg.role === 'assistant' && msg.mode && (
-                  <p className="mt-1.5 text-[10px] font-semibold tracking-wide text-slate-400">
+                  <p className="mt-1.5 text-[10px] font-semibold tracking-wide text-[#78857B]">
                     {msg.mode === 'groq'
                       ? 'Smart Plant Helper'
                       : msg.mode === 'fallback'
@@ -184,9 +187,9 @@ export default function AIAssistant() {
           ))}
 
           {sending && (
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-              Looking at your plants...
+            <div className="flex items-center gap-2 text-xs text-[#627B67]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#275837]" />
+              Reviewing your plant notes...
             </div>
           )}
         </div>
@@ -196,7 +199,7 @@ export default function AIAssistant() {
             e.preventDefault();
             handleSend();
           }}
-          className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3"
+          className="mt-4 flex items-center gap-2.5 border-t border-[#EAE2D3] pt-4"
         >
           <input
             type="text"
@@ -204,18 +207,18 @@ export default function AIAssistant() {
             value={input}
             disabled={sending}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a question like: Should I water my plant today?"
-            className="flex-1 rounded-xl border border-emerald-100 bg-[#f8fbf9] px-4 py-2.5 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
+            placeholder="Ask a question like: Should I check the soil on my Monstera?"
+            className="botanical-input flex-1"
           />
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-forest-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#163828] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#224F3A] disabled:opacity-60"
           >
             {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#E8C5BF]" />
             ) : (
-              <Send className="h-4 w-4 text-emerald-300" />
+              <Send className="h-4 w-4 text-[#B5D6BC]" />
             )}
             Ask
           </button>

@@ -1,10 +1,23 @@
 from models.alert import Alert
 from models.care_action import CareAction
 from models.plant import Plant
+from services.garden_scope import apply_plant_scope_filter
 
 
-def get_dashboard_summary() -> dict:
-    plants = Plant.query.order_by(Plant.id.asc()).all()
+def get_dashboard_summary(
+    user_id: int | None = None,
+    demo_only: bool = False,
+) -> dict:
+    include_demo = user_id is None and not demo_only
+    plants = (
+        apply_plant_scope_filter(
+            Plant.query,
+            user_id=user_id,
+            include_demo=include_demo,
+        )
+        .order_by(Plant.id.asc())
+        .all()
+    )
     total_plants = len(plants)
     healthy_plants = sum(1 for p in plants if p.status == "Healthy")
     plants_needing_water = sum(1 for p in plants if p.status == "Needs Water")
@@ -18,12 +31,21 @@ def get_dashboard_summary() -> dict:
     )
 
     active_alerts = (
-        Alert.query.filter_by(is_resolved=False)
+        apply_plant_scope_filter(
+            Alert.query.join(Plant).filter(Alert.is_resolved.is_(False)),
+            user_id=user_id,
+            include_demo=include_demo,
+        )
         .order_by(Alert.created_at.desc(), Alert.id.desc())
         .all()
     )
     recent_care_activities = (
-        CareAction.query.order_by(CareAction.created_at.desc(), CareAction.id.desc())
+        apply_plant_scope_filter(
+            CareAction.query.join(Plant),
+            user_id=user_id,
+            include_demo=include_demo,
+        )
+        .order_by(CareAction.created_at.desc(), CareAction.id.desc())
         .limit(10)
         .all()
     )

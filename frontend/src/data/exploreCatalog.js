@@ -1,0 +1,450 @@
+export const EXPLORE_CATEGORIES = [
+  'All',
+  'Indoor',
+  'Outdoor',
+  'Flowers',
+  'Vegetables',
+  'Fruits',
+  'Herbs',
+  'Succulents',
+];
+
+export const SUNLIGHT_FILTERS = [
+  { value: 'all', label: 'Any sunlight' },
+  { value: 'low_shade', label: 'Low / shaded' },
+  { value: 'partial_sun', label: 'Part sun & shade' },
+  { value: 'bright_indirect', label: 'Bright indirect' },
+  { value: 'full_sun', label: 'Full sun' },
+];
+
+export const ENVIRONMENT_FILTERS = [
+  { value: 'all', label: 'Any environment' },
+  { value: 'indoor', label: 'Indoor' },
+  { value: 'balcony', label: 'Balcony' },
+  { value: 'outdoor', label: 'Outdoor' },
+  { value: 'rooftop', label: 'Rooftop' },
+];
+
+export const CLIMATE_FILTERS = [
+  { value: 'all', label: 'Any climate' },
+  { value: 'warm_indoor', label: 'Warm indoor / home' },
+  { value: 'temperate', label: 'Mild / temperate' },
+  { value: 'warm_sunny', label: 'Warm & sunny' },
+  { value: 'humid_tropical', label: 'Humid / tropical' },
+];
+
+export const TEMPERATURE_FILTERS = [
+  { value: 'all', label: 'Any temperature' },
+  { value: 'cool', label: 'Cool (12–20°C)' },
+  { value: 'room', label: 'Room temp (18–26°C)' },
+  { value: 'warm', label: 'Warm (20–32°C)' },
+];
+
+export const DIFFICULTY_FILTERS = [
+  { value: 'all', label: 'Any difficulty' },
+  { value: 'Easy', label: 'Easy' },
+  { value: 'Moderate', label: 'Moderate' },
+  { value: 'Needs Care', label: 'Needs attention' },
+];
+
+export const EXPLORE_PLANTS = [
+  {
+    slug: 'monstera-deliciosa',
+    demoId: 1,
+    name: 'Monstera Deliciosa',
+    scientificName: 'Monstera deliciosa',
+    photoUrl: '/images/plants/monstera.jpg',
+    category: 'Indoor',
+    plantType: 'Tropical',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Bright room',
+    sunlight: 'bright_indirect',
+    sunlightLabel: 'Bright indirect light',
+    climate: 'humid_tropical',
+    climateLabel: 'Humid tropical / warm home',
+    temperatureBand: 'room',
+    temperatureRange: '18–27°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 5,
+    wateringGuidance:
+      'Wait until the top 3–5 cm of soil feels dry to the touch before watering thoroughly and letting excess drain.',
+    soilType: 'Chunky aroid potting mix',
+    soilRequirements:
+      'Loosely structured, well-draining mix with pine bark, perlite, and coco coir or potting soil.',
+    potOrArea: '28 cm planter with drainage holes',
+    growingSeason: 'Spring through early autumn (active leaf growth)',
+    shortSummary:
+      'Iconic split-leaf houseplant that climbs gently with a moss pole and thrives in bright rooms.',
+    tips: [
+      'Rotate the pot every two weeks so leaves grow evenly toward the window.',
+      'Wipe dusty leaves gently with a damp cloth so they capture light better.',
+      'Avoid soggy soil — check below the surface with your finger before watering.',
+    ],
+  },
+  {
+    slug: 'fiddle-leaf-fig',
+    demoId: 2,
+    name: 'Fiddle Leaf Fig',
+    scientificName: 'Ficus lyrata',
+    photoUrl: '/images/plants/fiddle-leaf-fig.jpg',
+    category: 'Indoor',
+    plantType: 'Indoor Tree',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Sunroom or bright corner',
+    sunlight: 'bright_indirect',
+    sunlightLabel: 'Bright filtered light',
+    climate: 'warm_indoor',
+    climateLabel: 'Stable warm indoor',
+    temperatureBand: 'room',
+    temperatureRange: '18–25°C',
+    difficulty: 'Needs Care',
+    wateringFrequencyDays: 6,
+    wateringGuidance:
+      'Check the top 5 cm of soil before watering. Dislikes cold drafts and wet roots.',
+    soilType: 'Well-draining indoor loam',
+    soilRequirements:
+      'Breathable indoor potting soil enriched with perlite so water passes freely without pooling.',
+    potOrArea: '30 cm sturdy ceramic pot',
+    growingSeason: 'Spring and summer',
+    shortSummary:
+      'Architectural indoor tree with broad violin-shaped leaves that loves consistent light and steady spots.',
+    tips: [
+      'Pick one bright spot and avoid moving it often — sudden light drops cause leaf drop.',
+      'Keep away from heating vents and cold winter drafts.',
+      'Water deeply only after the upper root zone dries down.',
+    ],
+  },
+  {
+    slug: 'calathea-orbifolia',
+    demoId: 3,
+    name: 'Calathea Orbifolia',
+    scientificName: 'Goeppertia orbifolia',
+    photoUrl: '/images/plants/calathea.jpg',
+    category: 'Indoor',
+    plantType: 'Tropical',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Sheltered spot',
+    sunlight: 'partial_sun',
+    sunlightLabel: 'Medium to dappled indirect light',
+    climate: 'humid_tropical',
+    climateLabel: 'Humid & mild indoor',
+    temperatureBand: 'room',
+    temperatureRange: '18–24°C',
+    difficulty: 'Moderate',
+    wateringFrequencyDays: 4,
+    wateringGuidance:
+      'Keep soil lightly moist — never bone dry and never waterlogged. Rainwater or filtered water prevents crispy edges.',
+    soilType: 'Peat-free moisture-retentive mix',
+    soilRequirements:
+      'Soft coco coir and compost blend with gentle aeration that holds even moisture.',
+    potOrArea: '20 cm pot with drainage saucer',
+    growingSeason: 'Spring to late summer',
+    shortSummary:
+      'Striped round foliage that gently lifts and lowers its leaves with the rhythm of the day.',
+    tips: [
+      'Direct harsh sun fades leaf stripes and curls leaf margins.',
+      'Use filtered or rested water if tap water has heavy minerals.',
+      'Group near other plants to keep local air comfortably humid.',
+    ],
+  },
+  {
+    slug: 'snake-plant',
+    demoId: 4,
+    name: 'Snake Plant',
+    scientificName: 'Dracaena trifasciata',
+    photoUrl: '/images/plants/snake-plant.jpg',
+    category: 'Succulents',
+    plantType: 'Succulent',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Desk or hallway',
+    sunlight: 'partial_sun',
+    sunlightLabel: 'Low light to bright indirect',
+    climate: 'warm_indoor',
+    climateLabel: 'Dry or average home climate',
+    temperatureBand: 'room',
+    temperatureRange: '15–29°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 14,
+    wateringGuidance:
+      'Let the soil dry almost completely between waterings. Overwatering is the main risk.',
+    soilType: 'Sandy cactus & succulent mix',
+    soilRequirements:
+      'Fast-draining gritty mix with coarse sand, pumice, or extra perlite.',
+    potOrArea: '22 cm stoneware or terracotta pot',
+    growingSeason: 'Spring through summer',
+    shortSummary:
+      'Sculptural upright blades that tolerate missed waterings and adapt to almost any room.',
+    tips: [
+      'In lower light rooms, check soil every 2–3 weeks rather than watering on a tight schedule.',
+      'Choose a pot with a clear drainage hole to protect thick rhizome roots.',
+      'Dust blades lightly to keep their deep green pattern vibrant.',
+    ],
+  },
+  {
+    slug: 'peace-lily',
+    demoId: 5,
+    name: 'Peace Lily',
+    scientificName: 'Spathiphyllum wallisii',
+    photoUrl: '/images/plants/peace-lily.jpg',
+    category: 'Indoor',
+    plantType: 'Flowering Houseplant',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Living room table',
+    sunlight: 'partial_sun',
+    sunlightLabel: 'Gentle to medium indirect light',
+    climate: 'humid_tropical',
+    climateLabel: 'Mild indoor humidity',
+    temperatureBand: 'room',
+    temperatureRange: '18–26°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 5,
+    wateringGuidance:
+      'Check soil when the top 2 cm feels dry. Leaves droop gently when thirsty and bounce back quickly after watering.',
+    soilType: 'Rich indoor potting soil',
+    soilRequirements:
+      'Balanced, moisture-holding potting mix that drains cleanly at the bottom.',
+    potOrArea: '24 cm glazed planter',
+    growingSeason: 'Spring through autumn',
+    shortSummary:
+      'Graceful glossy leaves with creamy white blooms that clearly signal when soil starts to dry.',
+    tips: [
+      'Trim spent white flowers cleanly down at the base of the stem.',
+      'Bright indirect light encourages more blooms than deep shade.',
+      'Check soil before watering — soggy soil can yellow lower leaves.',
+    ],
+  },
+  {
+    slug: 'golden-pothos',
+    demoId: 6,
+    name: 'Golden Pothos',
+    scientificName: 'Epipremnum aureum',
+    photoUrl: '/images/plants/golden-pothos.jpg',
+    category: 'Indoor',
+    plantType: 'Trailing Vine',
+    environment: 'indoor',
+    environmentLabel: 'Indoor • Shelf or hanging pot',
+    sunlight: 'bright_indirect',
+    sunlightLabel: 'Medium to bright indirect light',
+    climate: 'warm_indoor',
+    climateLabel: 'Versatile home climate',
+    temperatureBand: 'room',
+    temperatureRange: '16–28°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 7,
+    wateringGuidance:
+      'Allow the top 3–4 cm of soil to dry out before watering thoroughly.',
+    soilType: 'All-purpose potting mix with perlite',
+    soilRequirements:
+      'Light, airy potting blend that holds light moisture without staying muddy.',
+    potOrArea: '18 cm hanging basket',
+    growingSeason: 'Spring through autumn (grows year-round indoors)',
+    shortSummary:
+      'Fast-growing trailing vine marbled with warm gold and emerald — forgiving and effortless to shape.',
+    tips: [
+      'Pinch trailing tips occasionally to encourage fuller growth near the pot.',
+      'More indirect light keeps golden leaf variegation bright.',
+      'Healthy stem cuttings root easily in clean water.',
+    ],
+  },
+  {
+    slug: 'english-lavender',
+    name: 'English Lavender',
+    scientificName: 'Lavandula angustifolia',
+    photoUrl: '/images/plants/lavender.jpg',
+    category: 'Flowers',
+    plantType: 'Perennial Flower',
+    environment: 'outdoor',
+    environmentLabel: 'Outdoor • Sunny patio or border',
+    sunlight: 'full_sun',
+    sunlightLabel: 'Full direct sunlight (6+ hrs)',
+    climate: 'temperate',
+    climateLabel: 'Dry, breezy & temperate',
+    temperatureBand: 'cool',
+    temperatureRange: '12–25°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 7,
+    wateringGuidance:
+      'Water deeply when the soil dries several centimeters down; established plants handle dry spells well.',
+    soilType: 'Gritty well-draining garden soil',
+    soilRequirements:
+      'Light, sandy or gravelly neutral-to-alkaline soil — avoid heavy wet clay.',
+    potOrArea: 'Terracotta pot or raised sunny border',
+    growingSeason: 'Spring planting; blooms early to late summer',
+    shortSummary:
+      'Fragrant silvery foliage topped with violet flower spikes that welcome bees and butterflies.',
+    tips: [
+      'Give it your sunniest outdoor spot with good airflow.',
+      'Prune lightly right after blooming to keep a tidy mound.',
+      'Terracotta pots help excess rainwater evaporate quickly.',
+    ],
+  },
+  {
+    slug: 'bigleaf-hydrangea',
+    name: 'Bigleaf Hydrangea',
+    scientificName: 'Hydrangea macrophylla',
+    photoUrl: '/images/plants/hydrangea.jpg',
+    category: 'Outdoor',
+    plantType: 'Flowering Shrub',
+    environment: 'outdoor',
+    environmentLabel: 'Outdoor • Morning sun & afternoon shade',
+    sunlight: 'partial_sun',
+    sunlightLabel: 'Morning sun, dappled afternoon shade',
+    climate: 'temperate',
+    climateLabel: 'Mild temperate garden',
+    temperatureBand: 'cool',
+    temperatureRange: '14–24°C',
+    difficulty: 'Moderate',
+    wateringFrequencyDays: 3,
+    wateringGuidance:
+      'Check soil moisture often during warm weather — broad leaves lose moisture quickly in afternoon heat.',
+    soilType: 'Rich loamy soil with compost',
+    soilRequirements:
+      'Moist, organic-rich, well-draining garden bed or large tub with mulch on top.',
+    potOrArea: 'Shaded garden bed or large patio planter',
+    growingSeason: 'Spring through autumn (summer blooms)',
+    shortSummary:
+      'Lush mounding shrub prized for generous blush, cream, or blue flower clusters.',
+    tips: [
+      'Water at the base rather than overhead to keep foliage tidy.',
+      'Add a thin layer of bark mulch to keep roots cool.',
+      'Avoid harsh pruning in winter until you see where new buds sprout.',
+    ],
+  },
+  {
+    slug: 'cherry-tomato',
+    name: 'Cherry Tomato',
+    scientificName: 'Solanum lycopersicum',
+    photoUrl: '/images/plants/cherry-tomato.jpg',
+    category: 'Vegetables',
+    plantType: 'Fruiting Vegetable',
+    environment: 'balcony',
+    environmentLabel: 'Balcony, Rooftop or Sunny Garden',
+    sunlight: 'full_sun',
+    sunlightLabel: 'Full sun (6–8+ hrs daily)',
+    climate: 'warm_sunny',
+    climateLabel: 'Warm & sunny growing season',
+    temperatureBand: 'warm',
+    temperatureRange: '18–30°C',
+    difficulty: 'Moderate',
+    wateringFrequencyDays: 2,
+    wateringGuidance:
+      'Check soil daily once fruiting begins; consistent watering keeps fruit skin from cracking.',
+    soilType: 'Nutrient-rich vegetable potting mix',
+    soilRequirements:
+      'Deep, compost-enriched mix that holds moisture evenly while draining freely.',
+    potOrArea: 'Large deep pot (35+ cm) or raised bed with stake',
+    growingSeason: 'Late spring through late summer',
+    shortSummary:
+      'Prolific sun-loving vine producing sweet bite-sized tomatoes on balconies and garden beds alike.',
+    tips: [
+      'Support tall stems early with a bamboo stake or cage.',
+      'Water the soil at the base in the morning rather than wetting leaves at night.',
+      'Harvest ripe tomatoes frequently to encourage new flower clusters.',
+    ],
+  },
+  {
+    slug: 'alpine-strawberry',
+    name: 'Balcony Strawberry',
+    scientificName: 'Fragaria × ananassa',
+    photoUrl: '/images/plants/strawberry.jpg',
+    category: 'Fruits',
+    plantType: 'Berry Plant',
+    environment: 'balcony',
+    environmentLabel: 'Balcony, Patio or Hanging Planter',
+    sunlight: 'full_sun',
+    sunlightLabel: 'Full sun to bright morning light',
+    climate: 'temperate',
+    climateLabel: 'Mild spring & summer',
+    temperatureBand: 'cool',
+    temperatureRange: '15–25°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 3,
+    wateringGuidance:
+      'Check the top 2 cm of soil every 2–3 days while berries swell; keep evenly damp without drowning the crown.',
+    soilType: 'Loamy berry & compost blend',
+    soilRequirements:
+      'Slightly acidic, rich potting soil with good drainage so crowns stay dry.',
+    potOrArea: 'Window box, hanging pot, or raised bed',
+    growingSeason: 'Spring through summer',
+    shortSummary:
+      'Compact fruiting plant producing white blossoms and sweet red berries right within arm’s reach.',
+    tips: [
+      'Keep the central crown slightly above soil level when planting.',
+      'Tuck clean straw around berries so fruit rests off wet soil.',
+      'More direct morning sun yields sweeter berries.',
+    ],
+  },
+  {
+    slug: 'sweet-basil',
+    name: 'Sweet Basil',
+    scientificName: 'Ocimum basilicum',
+    photoUrl: '/images/plants/sweet-basil.jpg',
+    category: 'Herbs',
+    plantType: 'Culinary Herb',
+    environment: 'rooftop',
+    environmentLabel: 'Sunny Kitchen Window, Balcony or Rooftop',
+    sunlight: 'full_sun',
+    sunlightLabel: 'Bright sun (5–6+ hrs)',
+    climate: 'warm_sunny',
+    climateLabel: 'Warm & sheltered',
+    temperatureBand: 'warm',
+    temperatureRange: '18–29°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 3,
+    wateringGuidance:
+      'Check soil whenever leaves start to feel soft; water gently at the base in the morning.',
+    soilType: 'Rich herb potting soil',
+    soilRequirements:
+      'Light, fertile potting mix with perlite for clean drainage.',
+    potOrArea: '18–22 cm windowsill or balcony herb pot',
+    growingSeason: 'Spring through early autumn',
+    shortSummary:
+      'Aromatic culinary favorite with tender bright-green leaves ready for regular kitchen harvesting.',
+    tips: [
+      'Pinch off stems right above a pair of leaves to make the plant bushier.',
+      'Snip away flower buds early so energy stays focused on flavorful leaves.',
+      'Keep away from cold nights below 12°C.',
+    ],
+  },
+  {
+    slug: 'echeveria-elegans',
+    name: 'Mexican Snowball',
+    scientificName: 'Echeveria elegans',
+    photoUrl: '/images/plants/echeveria.jpg',
+    category: 'Succulents',
+    plantType: 'Rosette Succulent',
+    environment: 'indoor',
+    environmentLabel: 'Bright Sunny Sill or Dry Balcony',
+    sunlight: 'full_sun',
+    sunlightLabel: 'Bright direct sun',
+    climate: 'warm_sunny',
+    climateLabel: 'Warm & dry',
+    temperatureBand: 'warm',
+    temperatureRange: '15–30°C',
+    difficulty: 'Easy',
+    wateringFrequencyDays: 12,
+    wateringGuidance:
+      'Only water after the soil dries out completely all the way down; avoid getting water trapped in the center rosette.',
+    soilType: 'Cactus & mineral grit mix',
+    soilRequirements:
+      'Half potting soil and half coarse perlite, pumice, or grit for rapid drainage.',
+    potOrArea: 'Small unglazed terracotta pot with drainage hole',
+    growingSeason: 'Spring and summer',
+    shortSummary:
+      'Neat pastel-sage rosette that stores water in plump leaves and loves sunny dry ledges.',
+    tips: [
+      'If the rosette stretches upward, move it to a brighter window.',
+      'Gently remove dried bottom leaves to keep air moving beneath the rosette.',
+      'Never mist succulents — dry leaves prevent rot.',
+    ],
+  },
+];
+
+export function findExplorePlant(slugOrId) {
+  if (!slugOrId) return null;
+  return (
+    EXPLORE_PLANTS.find(
+      (item) => item.slug === slugOrId || String(item.demoId) === String(slugOrId)
+    ) || null
+  );
+}

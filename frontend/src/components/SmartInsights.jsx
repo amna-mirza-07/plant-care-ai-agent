@@ -1,93 +1,96 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Lightbulb, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertCircle, Lightbulb, Sparkles, Sprout } from 'lucide-react';
 import { usePlantCare } from '../hooks/usePlantCare';
 
 const badgeConfig = {
   good: {
-    icon: TrendingDown,
-    badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    icon: Sprout,
+    badge: 'bg-[#EEF3EC] text-[#275837]',
   },
   up: {
-    icon: TrendingUp,
-    badge: 'bg-sky-50 text-sky-700 ring-sky-200',
+    icon: Sparkles,
+    badge: 'bg-[#EFE8DC] text-[#5E4B3B]',
   },
   warn: {
     icon: AlertCircle,
-    badge: 'bg-amber-50 text-amber-700 ring-amber-200',
+    badge: 'bg-[#FAE8E6] text-[#9B4F49]',
   },
 };
 
 export default function SmartInsights() {
-  const { plants, alerts, careActions, stats } = usePlantCare();
+  const { plants, alerts, gardenMonitoring, stats } = usePlantCare();
 
   const insights = useMemo(() => {
     if (!plants.length) return [];
 
-    const sortedByMoisture = [...plants].sort((a, b) => a.moisture - b.moisture);
-    const driest = sortedByMoisture[0];
+    const overdue = gardenMonitoring?.overdue_checks || [];
+    const upcoming = gardenMonitoring?.upcoming_checks || [];
+    const dryReported = plants.filter((p) => p.soilCondition === 'dry');
     const openAlerts = alerts.filter((a) => !a.is_resolved);
-    const avgHealth = Math.round(
-      plants.reduce((sum, p) => sum + p.healthScore, 0) / plants.length
-    );
+    const focusPlant = dryReported[0] || plants[0];
 
     return [
       {
-        id: 'ins-driest',
-        title: `Thirstiest plant right now: ${driest.name}`,
-        metric: `${driest.moisture}% damp`,
-        description: `Kept in ${driest.location} — likes soil between ${driest.optimalMoisture[0]}% and ${driest.optimalMoisture[1]}%.`,
-        trend: driest.moisture < driest.optimalMoisture[0] ? 'warn' : 'good',
+        id: 'ins-focus',
+        title:
+          dryReported.length > 0
+            ? `Check soil soon: ${focusPlant.name}`
+            : `Thriving spotlight: ${focusPlant.name}`,
+        metric: focusPlant.soilConditionLabel,
+        description: `Kept in ${focusPlant.location} (${focusPlant.environment}). Last watered: ${focusPlant.lastWatered}.`,
+        trend: dryReported.length > 0 ? 'warn' : 'good',
       },
       {
         id: 'ins-health',
-        title: 'How your whole garden feels',
-        metric: `${avgHealth}/100 score`,
-        description: `${stats.healthy} of ${stats.total} plants are doing great, with ${stats.avgMoisture}% average soil wetness.`,
-        trend: 'good',
+        title: 'Your garden balance',
+        metric: `${stats.healthy} of ${stats.total} steady`,
+        description:
+          overdue.length > 0
+            ? `${overdue.length} ${overdue.length === 1 ? 'plant is' : 'plants are'} ready for a soil check to see whether watering is needed.`
+            : `${upcoming.length} upcoming soil checks and ${stats.total} plants tracked.`,
+        trend: overdue.length > 0 ? 'warn' : 'good',
       },
       {
         id: 'ins-alerts',
         title: 'Care notes & reminders',
-        metric: `${openAlerts.length} to check • ${careActions.length} done`,
+        metric: `${openAlerts.length} reminders`,
         description:
           openAlerts.length > 0
             ? `Next up: ${openAlerts[0].message}`
-            : 'No overdue plant reminders right now.',
+            : 'No overdue reminders — keep checking soil by touch before watering.',
         trend: openAlerts.length > 0 ? 'warn' : 'up',
       },
     ];
-  }, [plants, alerts, careActions, stats]);
+  }, [plants, alerts, gardenMonitoring, stats]);
 
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.12 }}
-      className="rounded-2xl border border-emerald-100/90 bg-white p-5 shadow-card sm:p-6"
+      className="botanical-card p-5 sm:p-6"
     >
-      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3.5">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-            <Lightbulb className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Helpful garden notes
-            </h2>
-            <p className="text-xs text-slate-500">
-              Quick highlights from your plants
-            </p>
-          </div>
+      <div className="mb-4 flex items-center gap-2.5 pb-2">
+        <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FDF5F4] text-[#9B4F49]">
+          <Lightbulb className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[#163828]">
+            Gentle Garden Notes
+          </h2>
+          <p className="text-xs text-[#627B67]">
+            Helpful highlights based on your real updates
+          </p>
         </div>
       </div>
 
       {insights.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-emerald-200 bg-[#f8fbf9] p-6 text-center">
-          <p className="text-sm font-semibold text-slate-800">
+        <div className="rounded-2xl bg-[#F4EFE4]/60 p-6 text-center">
+          <p className="text-sm font-semibold text-[#1C2A22]">
             No garden notes yet
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#6B766E]">
             Add your first plant to start seeing helpful highlights here.
           </p>
         </div>
@@ -99,20 +102,20 @@ export default function SmartInsights() {
             return (
               <div
                 key={insight.id}
-                className="rounded-xl border border-emerald-100/80 bg-[#f8fbf9] p-4"
+                className="rounded-2xl bg-[#FAF7F0]/80 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-semibold text-[#163828]">
                     {insight.title}
                   </h3>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${cfg.badge}`}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cfg.badge}`}
                   >
                     <TrendIcon className="h-3 w-3" />
                     {insight.metric}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#526056]">
                   {insight.description}
                 </p>
               </div>

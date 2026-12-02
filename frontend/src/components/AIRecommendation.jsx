@@ -3,9 +3,9 @@ import { motion } from 'framer-motion';
 import { Bot, Check, Sparkles, X } from 'lucide-react';
 
 const priorityStyles = {
-  Soon: 'bg-amber-50 text-amber-800 ring-amber-200',
-  'Keep an eye on': 'bg-rose-50 text-rose-700 ring-rose-200',
-  Good: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Soon: 'bg-[#FAE8E6] text-[#9B4F49]',
+  'Keep an eye on': 'bg-[#EFE8DC] text-[#5E4B3B]',
+  Good: 'bg-[#EEF3EC] text-[#275837]',
 };
 
 export default function AIRecommendation({
@@ -18,68 +18,67 @@ export default function AIRecommendation({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.08 }}
-      className="flex h-full flex-col justify-between rounded-2xl border border-emerald-100/90 bg-white p-5 shadow-card sm:p-6"
+      className="botanical-card flex h-full flex-col justify-between p-5 sm:p-6"
     >
       <div>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <div className="flex items-center justify-between gap-2 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-900 text-emerald-300">
-              <Bot className="h-[18px] w-[18px]" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#163828] text-[#E8C5BF]">
+              <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Tips for your plant
+              <h2 className="font-display text-lg font-semibold text-[#163828]">
+                Care Suggestions
               </h2>
-              <p className="text-xs text-slate-500">
-                Simple next steps based on your plants
+              <p className="text-xs text-[#627B67]">
+                Tailored to your plants&apos; updates
               </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-            <Sparkles className="h-3 w-3" />
+          <span className="rounded-full bg-[#FDF5F4] px-2.5 py-1 text-[11px] font-semibold text-[#9B4F49]">
             {recommendations.length} {recommendations.length === 1 ? 'tip' : 'tips'}
           </span>
         </div>
 
-        <div className="mt-4 space-y-3">
+        <div className="space-y-3">
           {recommendations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/40 p-6 text-center">
-              <p className="text-sm font-semibold text-forest-900">
-                All caught up!
+            <div className="rounded-2xl bg-[#EEF3EC]/65 p-6 text-center">
+              <p className="font-display text-base font-semibold text-[#163828]">
+                Everything feels calm
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                All of your plants look comfortable right now.
+              <p className="mt-1 text-xs text-[#526056]">
+                All of your plants look well cared for right now.
               </p>
             </div>
           ) : (
             recommendations.map((rec) => (
               <div
                 key={rec.id}
-                className="rounded-xl border border-emerald-100 bg-[#f8fbf9] p-4 transition hover:border-emerald-200"
+                className="rounded-2xl bg-[#F6F2E9] p-4 transition hover:bg-[#F0EAD9]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                         priorityStyles[rec.priority] || priorityStyles.Good
                       }`}
                     >
                       {rec.priority}
                     </span>
-                    <span className="text-xs font-semibold text-slate-800">
+                    <span className="text-xs font-semibold text-[#1C2A22]">
                       {rec.plantName}
                     </span>
                   </div>
-                  <span className="text-[11px] font-medium text-emerald-700">
+                  <span className="text-[11px] font-medium text-[#49614E]">
                     {rec.badgeLabel || 'Care tip'}
                   </span>
                 </div>
 
-                <p className="mt-2 text-sm font-semibold text-slate-900">
+                <p className="mt-2 text-sm font-semibold text-[#163828]">
                   {rec.title}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-[#526056]">
                   {rec.reason}
                 </p>
 
@@ -87,16 +86,16 @@ export default function AIRecommendation({
                   <button
                     type="button"
                     onClick={() => onApply(rec.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#163828] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#224F3A]"
                   >
-                    <Check className="h-3.5 w-3.5 text-emerald-300" />
+                    <Check className="h-3.5 w-3.5 text-[#B5D6BC]" />
                     {rec.actionLabel}
                   </button>
                   <button
                     type="button"
                     onClick={() => onDismiss(rec.id)}
                     aria-label={`Dismiss tip for ${rec.plantName}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#FFFDF9] px-2.5 py-1.5 text-xs font-medium text-[#526056] transition hover:bg-[#FAF7F0]"
                   >
                     <X className="h-3.5 w-3.5" />
                     Hide
@@ -110,10 +109,10 @@ export default function AIRecommendation({
 
       <Link
         to="/assistant"
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-semibold text-forest-900 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#EEF3EC] px-4 py-2.5 text-xs font-semibold text-[#163828] transition hover:bg-[#E1EAE0]"
       >
-        <Bot className="h-4 w-4 text-emerald-700" />
-        Chat with Plant Helper
+        <Bot className="h-4 w-4 text-[#275837]" />
+        Ask Plant Helper
       </Link>
     </motion.section>
   );

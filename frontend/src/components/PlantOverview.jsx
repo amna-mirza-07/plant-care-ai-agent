@@ -4,12 +4,12 @@ import {
   ArrowRight,
   CalendarClock,
   Droplets,
-  HeartPulse,
+  MapPin,
   Sprout,
   Sun,
   Thermometer,
-  Wind,
 } from 'lucide-react';
+import PlantImage from './PlantImage';
 import { getFriendlyStatus } from '../hooks/usePlantCare';
 
 export default function PlantOverview({
@@ -27,19 +27,22 @@ export default function PlantOverview({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="rounded-2xl border border-emerald-100/90 bg-white p-5 shadow-card sm:p-6"
+      className="botanical-card overflow-hidden p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3EC] px-3 py-1 text-[11px] font-semibold text-[#275837]">
             <Sprout className="h-3.5 w-3.5" />
-            Plant Spotlight
+            In the Spotlight
           </span>
-          <h2 className="mt-2 text-xl font-bold text-slate-900">
+          <h2 className="mt-2 font-display text-2xl font-semibold text-[#163828]">
             {plant.name}
           </h2>
-          <p className="text-xs text-slate-500">
-            {plant.scientificName} • {plant.location}
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#627B67]">
+            <span className="italic">{plant.scientificName}</span>
+            <span>•</span>
+            <MapPin className="h-3 w-3" />
+            <span>{plant.location}</span>
           </p>
         </div>
 
@@ -48,7 +51,7 @@ export default function PlantOverview({
             aria-label="Choose a plant to spotlight"
             value={plant.id}
             onChange={(e) => onSelectPlant(Number(e.target.value))}
-            className="rounded-xl border border-emerald-100 bg-[#f7faf8] px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className="rounded-2xl border border-[#DFD6C5] bg-[#FAF7F0] px-3.5 py-2 text-xs font-semibold text-[#1C2A22] focus:border-[#397049] focus:outline-none focus:ring-2 focus:ring-[#397049]/20"
           >
             {plants.map((p) => (
               <option key={p.id} value={p.id}>
@@ -59,126 +62,105 @@ export default function PlantOverview({
         )}
       </div>
 
-      <div className="mt-5 grid gap-5 md:grid-cols-12">
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-forest-800 via-forest-900 to-forest-950 p-5 text-white md:col-span-5">
-          <div className="flex items-center justify-between">
-            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
-              {plant.potSize}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
-              <HeartPulse className="h-3.5 w-3.5" />
-              {plant.healthScore}/100
-            </span>
-          </div>
-
-          <div className="my-4 flex items-center justify-center">
-            <svg
-              viewBox="0 0 120 120"
-              className="h-28 w-28 drop-shadow-md"
-              aria-hidden="true"
+      <div className="grid gap-6 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <Link to={`/plants/${plant.id}`} className="group block">
+            <PlantImage
+              src={plant.photoUrl}
+              alt={plant.name}
+              lazy={false}
+              className="aspect-[4/3] w-full rounded-2xl ring-1 ring-[#E7DEC9]"
+              imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
             >
-              <circle cx="60" cy="60" r="52" fill="rgba(52, 211, 153, 0.12)" />
-              <path
-                d="M60 95 V48"
-                stroke="#6ee7b7"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M60 66 C40 62 30 46 34 30 C48 32 60 44 60 66 Z"
-                fill="#34d399"
-                opacity="0.9"
-              />
-              <path
-                d="M60 56 C82 52 90 36 86 22 C72 24 60 36 60 56 Z"
-                fill="#10b981"
-              />
-              <path
-                d="M44 92 H76 L72 108 H48 Z"
-                fill="#d1fae5"
-                opacity="0.9"
-              />
-            </svg>
-          </div>
-
-          <p className="text-xs leading-relaxed text-emerald-100/85">
-            {plant.notes}
-          </p>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081911]/75 via-[#081911]/25 to-transparent p-3.5 text-white">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
+                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 backdrop-blur-sm capitalize">
+                    {plant.environment}
+                  </span>
+                  <span className="rounded-full bg-[#FDF5F4]/90 px-2.5 py-0.5 font-semibold text-[#163828]">
+                    {friendlyStatus}
+                  </span>
+                </div>
+              </div>
+            </PlantImage>
+          </Link>
         </div>
 
         <div className="flex flex-col justify-between gap-4 md:col-span-7">
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-emerald-100 bg-[#f7faf8] p-3.5">
-              <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Droplets className="h-3.5 w-3.5 text-emerald-600" />
-                How wet is the soil?
+            <div className="rounded-2xl bg-[#F4EFE4]/65 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs text-[#627B67]">
+                <Droplets className="h-3.5 w-3.5 text-[#275837]" />
+                Soil check
               </p>
-              <p className="mt-1 text-xl font-bold text-slate-900">
-                {plant.moisture}%
+              <p className="mt-1 text-sm font-semibold text-[#1C2A22]">
+                {plant.soilConditionLabel}
               </p>
-              <p className="text-[11px] text-slate-400">
-                Happy range {plant.optimalMoisture[0]}–{plant.optimalMoisture[1]}%
+              <p className="mt-0.5 text-[11px] text-[#78857B]">
+                Checked: {plant.lastSoilCheckLabel}
               </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-100 bg-[#f7faf8] p-3.5">
-              <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Thermometer className="h-3.5 w-3.5 text-emerald-600" />
-                Room warmth
+            <div className="rounded-2xl bg-[#F4EFE4]/65 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs text-[#627B67]">
+                <Thermometer className="h-3.5 w-3.5 text-[#785F47]" />
+                Temperature
               </p>
-              <p className="mt-1 text-xl font-bold text-slate-900">
-                {plant.temperature}°C
+              <p className="mt-1 text-sm font-semibold text-[#1C2A22]">
+                {plant.temperatureKnown ? `${plant.temperature}°C` : 'Not entered'}
               </p>
-              <p className="text-[11px] text-slate-400">Comfortable spot</p>
+              <p className="mt-0.5 text-[11px] text-[#78857B]">
+                {plant.temperatureKnown ? 'Entered by you' : 'Optional detail'}
+              </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-100 bg-[#f7faf8] p-3.5">
-              <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Wind className="h-3.5 w-3.5 text-sky-600" />
-                How it&apos;s doing
+            <div className="rounded-2xl bg-[#F4EFE4]/65 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs text-[#627B67]">
+                <Sun className="h-3.5 w-3.5 text-[#9B4F49]" />
+                Sunlight
               </p>
-              <p className="mt-1 text-xl font-bold text-slate-900">
-                {friendlyStatus}
+              <p className="mt-1 text-sm font-semibold text-[#1C2A22]">
+                {plant.sunlightLabel || plant.lightLevel}
               </p>
-              <p className="text-[11px] text-slate-400">{plant.soilType}</p>
+              <p className="mt-0.5 truncate text-[11px] text-[#78857B]">
+                {plant.soilType || plant.potOrArea || plant.environment}
+              </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-100 bg-[#f7faf8] p-3.5">
-              <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Sun className="h-3.5 w-3.5 text-amber-500" />
-                Daily sunshine
+            <div className="rounded-2xl bg-[#F4EFE4]/65 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs text-[#627B67]">
+                <CalendarClock className="h-3.5 w-3.5 text-[#275837]" />
+                Watering rhythm
               </p>
-              <p className="mt-1 text-xl font-bold text-slate-900">
-                {plant.lightHours} hrs
+              <p className="mt-1 text-sm font-semibold text-[#1C2A22]">
+                {plant.lastWatered}
               </p>
-              <p className="text-[11px] text-slate-400">{plant.lightLevel}</p>
+              <p className="mt-0.5 text-[11px] text-[#78857B]">
+                Check every ~{plant.wateringIntervalDays} days
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50/70 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs text-forest-900">
-              <CalendarClock className="h-4 w-4 text-emerald-700" />
-              <span>
-                Last watered <strong>{plant.lastWatered}</strong> • Next drink{' '}
-                <strong>{plant.nextWatering}</strong>
-              </span>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#EEF3EC]/85 px-4 py-3.5">
+            <p className="max-w-sm text-xs leading-relaxed text-[#275837]">
+              {plant.notes}
+            </p>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => onWater(plant.id)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#163828] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#224F3A] focus:outline-none focus:ring-2 focus:ring-[#397049]/40 disabled:opacity-60"
               >
-                <Droplets className="h-3.5 w-3.5" />
-                {busy ? 'Watering...' : 'Give Water'}
+                <Droplets className="h-3.5 w-3.5 text-[#B5D6BC]" />
+                {busy ? 'Saving...' : 'Log Watering'}
               </button>
               <Link
                 to={`/plants/${plant.id}`}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-forest-900 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="inline-flex items-center gap-1 rounded-2xl bg-[#FFFDF9] px-3.5 py-2 text-xs font-semibold text-[#163828] ring-1 ring-[#D8E2D3] transition hover:bg-[#FAF7F0]"
               >
-                Open Checkup
+                View Profile
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

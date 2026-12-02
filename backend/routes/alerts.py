@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from services.garden_scope import get_request_user_id
 from services.plant_service import list_alerts, resolve_alert
 from services.validation import ValidationError, parse_int_in_range
 
@@ -25,7 +26,8 @@ def get_alerts():
         else None
     )
 
-    alerts = list_alerts(resolved=resolved, plant_id=plant_id)
+    user_id = get_request_user_id()
+    alerts = list_alerts(resolved=resolved, plant_id=plant_id, user_id=user_id)
     return (
         jsonify(
             {
@@ -40,5 +42,6 @@ def get_alerts():
 
 @alerts_bp.patch("/<int:alert_id>/resolve")
 def patch_resolve_alert(alert_id: int):
-    alert = resolve_alert(alert_id)
+    user_id = get_request_user_id()
+    alert = resolve_alert(alert_id, user_id=user_id)
     return jsonify({"success": True, "alert": alert.to_dict()}), 200
