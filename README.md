@@ -257,6 +257,71 @@ npm run build
 
 ---
 
+## Production Deployment (Supabase + Render + Vercel)
+
+This project keeps SQLite + local photo storage for local development and uses **Supabase** (PostgreSQL + private Storage), **Render** (Flask + Gunicorn), and **Vercel** (React + Vite) in production while preserving Flask authentication, CSRF protection, and per-user data isolation.
+
+### 1. Creating the Supabase PostgreSQL Connection
+
+1. Open your Supabase project dashboard and click **Connect** (or go to **Project Settings -> Database**).
+2. Choose **Session pooler** (recommended for Render IPv4 compatibility and persistent Flask connections on port `5432`, e.g., `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`).
+3. Leave `DATABASE_URL=sqlite:///plant_care.db` in your local `backend/.env` so local SQLite development remains unchanged.
+4. Set the Supabase Session Pooler connection string as `DATABASE_URL` in Render. The backend automatically normalizes `postgres://` to `postgresql://`, ensures `sslmode=require` on Supabase hosts, enables SQLAlchemy `pool_pre_ping=True` and `pool_recycle=300`, and runs `init_db()` (`db.create_all()` plus safe incremental schema/index migrations) without ever resetting or deleting existing data.
+
+### 2. Creating a Private Supabase Storage Bucket
+
+1. In the Supabase dashboard, open **Storage -> New bucket**.
+2. Name the bucket (for example, `plant-photos`) and keep **Public bucket** **OFF** (private bucket).
+3. Copy your **Project URL** (`SUPABASE_URL`) and **Secret API key** (`sb_secret_...`, or legacy `service_role` key) from **Project Settings -> API Keys** (`SUPABASE_SERVICE_ROLE_KEY` — the backend also accepts `SUPABASE_SECRET_KEY` as an alias).
+   > Keep this secret key exclusively on the Flask/Render backend. Never use `sb_publishable_...` keys on the backend and never place secret keys in `frontend/` or `VITE_*` variables.
+4. Uploaded user photos are stored under user- and plant-scoped private paths (`users/<user_id>/plants/<plant_id>/<uuid>.<ext>`), and Flask generates short-lived signed URLs (`create_signed_url`) only after verifying the user's Flask session and photo ownership. Static demo images (`/images/plants/...`) continue working unchanged.
+
+### 3. Configuring Render Environment Variables (Flask Backend)
+
+- **Root Directory:** `.` (repository root)
+- **Build Command:**
+  ```bash
+  pip install -r backend/requirements.txt
+  ```
+- **Start Command:**
+  ```bash
+  gunicorn --chdir backend --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
+  ```
+- **Health Check Path:** `/api/health`
+
+Set these environment variables in Render:
+
+| Variable | Recommended Value / Example | Notes |
+| --- | --- | --- |
+| `FLASK_ENV` | `production` | Enables `ProxyFix`, strict `CORS_ORIGINS`, and production checks |
+| `SECRET_KEY` | `<64-char random hex>` | Required for stable Flask session signing across restarts |
+| `DATABASE_URL` | `postgresql://postgres.<ref>:<pw>@aws-0-<region>.pooler.supabase.com:5432/postgres` | Supabase Session Pooler connection string |
+| `PHOTO_STORAGE` | `supabase` | Uses private Supabase Storage instead of local ephemeral disk |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Backend-only Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | `<your sb_secret_... key>` | Backend-only Supabase Secret API key (`sb_secret_...`, or legacy `service_role`; `SUPABASE_SECRET_KEY` also supported) |
+| `SUPABASE_STORAGE_BUCKET` | `plant-photos` | Name of your private Supabase Storage bucket |
+| `SUPABASE_SIGNED_URL_TTL_SECONDS` | `3600` | Optional signed URL lifetime in seconds (default `3600`) |
+| `CORS_ORIGINS` | `https://your-app.vercel.app` | Exact allowed frontend origin(s), comma-separated (never `*`) |
+| `SESSION_COOKIE_SECURE` | `true` | Requires HTTPS for session cookies |
+| `SESSION_COOKIE_SAMESITE` | `Lax` | Works cleanly with Vercel's `/api` rewrite proxy (`None` only if calling Render directly without proxy) |
+| `DEMO_READ_ONLY` | `true` | Keeps shared demo plants read-only |
+| `GROQ_API_KEY` | `<your Groq key>` | Optional; enables AI responses in Plant Helper |
+
+> Authentication remains handled by Flask (`User`, password hashing, `UserSession`, `HttpOnly` cookie, and `X-CSRF-Token`). Do not enable or migrate to Supabase Auth.
+
+### 4. Deploying the Frontend on Vercel
+
+1. Before deploying, edit `frontend/vercel.json` and replace `https://your-render-service.onrender.com` in the `/api/:path*` rewrite rule with your live Render backend URL. API routing runs before the SPA fallback rewrite (`/((?!api/).*)` -> `/index.html`).
+2. Deploy with these Vercel project settings:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Set Vercel environment variable:
+   - `VITE_API_BASE_URL` = `/api` (routes browser requests through the Vercel origin to keep Flask session cookies first-party and CSRF protection intact).
+
+---
+
 ## Testing Instructions
 
 Run the complete automated backend test suite (38 tests covering API CRUD, SQLite persistence, simulator reproducibility, both Python agents, fair comparison, mocked Groq error handling, and grounded AI service):

@@ -25,6 +25,9 @@ class PlantPhoto(db.Model):
         index=True,
     )
     filename = db.Column(db.String(120), nullable=False, unique=True, index=True)
+    storage_provider = db.Column(db.String(32), nullable=False, default="local")
+    storage_bucket = db.Column(db.String(120), nullable=True)
+    storage_path = db.Column(db.String(500), nullable=True)
     original_name = db.Column(db.String(255), nullable=True)
     mime_type = db.Column(db.String(64), nullable=False)
     file_size = db.Column(db.Integer, nullable=False)
@@ -36,13 +39,17 @@ class PlantPhoto(db.Model):
 
     plant = db.relationship("Plant", back_populates="photos")
 
-    def to_dict(self) -> dict:
-        return {
+    def resolved_url(self) -> str:
+        return f"/api/garden/uploads/{self.filename}"
+
+    def to_dict(self, signed_url: str | None = None) -> dict:
+        payload = {
             "id": self.id,
             "plant_id": self.plant_id,
             "user_id": self.user_id,
             "filename": self.filename,
-            "url": f"/api/garden/uploads/{self.filename}",
+            "storage_provider": self.storage_provider or "local",
+            "url": self.resolved_url(),
             "original_name": self.original_name,
             "mime_type": self.mime_type,
             "file_size": self.file_size,
@@ -53,3 +60,6 @@ class PlantPhoto(db.Model):
             "taken_at": self.taken_at.isoformat() if self.taken_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
+        if signed_url:
+            payload["signed_url"] = signed_url
+        return payload

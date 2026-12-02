@@ -11,6 +11,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app import create_app  # noqa: E402
+from config import _resolve_cors_origins, _resolve_upload_folder  # noqa: E402
 from database import db  # noqa: E402
 from models import Plant, User, UserSession  # noqa: E402
 from services.auth_service import login_required  # noqa: E402
@@ -509,11 +510,10 @@ class TestBackendAuthentication(unittest.TestCase):
         self.assertEqual(len(plants_a), 1)
         self.assertEqual(plants_a[0]["name"], "Alpha Basil")
 
-        # Verify CORS allows local & LAN dev origins with credentials
+        # Verify CORS allows local dev origins with credentials
         for origin in (
             "http://localhost:5173",
             "http://127.0.0.1:5173",
-            "http://192.168.0.110:5173",
         ):
             cors_res = self.app.test_client().get(
                 "/api/auth/csrf", headers={"Origin": origin}
@@ -522,6 +522,61 @@ class TestBackendAuthentication(unittest.TestCase):
             self.assertEqual(
                 cors_res.headers.get("Access-Control-Allow-Credentials"), "true"
             )
+
+    def test_15_production_cors_and_upload_folder_configuration(self):
+        # Production ignores localhost fallbacks when CORS_ORIGINS is empty and rejects wildcard *
+        self.assertEqual(_resolve_cors_origins(is_production=True, raw_origins=""), [])
+        self.assertEqual(
+            _resolve_cors_origins(
+                is_production=True,
+                raw_origins="*, https://plant-care.vercel.app/",
+            ),
+            ["https://plant-care.vercel.app"],
+        )
+
+        # Upload folder resolves relative paths under backend/ and preserves absolute paths
+        rel_upload = Path(_resolve_upload_folder("custom_uploads"))
+        self.assertTrue(rel_upload.is_absolute())
+        self.assertEqual(rel_upload.name, "custom_uploads")
+
+        prod_db = Path(self.tmp_dir.name) / "prod_cors.db"
+        prod_app = create_app(
+            test_config={
+                "TESTING": True,
+                "FLASK_ENV": "production",
+                "CORS_ORIGINS": _resolve_cors_origins(
+                    is_production=True,
+                    raw_origins="https://plant-care.vercel.app/",
+                ),
+                "SQLALCHEMY_DATABASE_URI": f"sqlite:///{prod_db.as_posix()}",
+                "SECRET_KEY": "prod-unit-test-secret",
+            },
+            seed_on_init=False,
+        )
+        try:
+            prod_client = prod_app.test_client()
+            allowed_res = prod_client.get(
+                "/api/health",
+                headers={"Origin": "https://plant-care.vercel.app"},
+            )
+            self.assertEqual(
+                allowed_res.headers.get("Access-Control-Allow-Origin"),
+                "https://plant-care.vercel.app",
+            )
+            self.assertEqual(
+                allowed_res.headers.get("Access-Control-Allow-Credentials"),
+                "true",
+            )
+
+            blocked_local = prod_client.get(
+                "/api/health",
+                headers={"Origin": "http://localhost:5173"},
+            )
+            self.assertIsNone(blocked_local.headers.get("Access-Control-Allow-Origin"))
+        finally:
+            with prod_app.app_context():
+                db.session.remove()
+                db.engine.dispose()
 
 
 if __name__ == "__main__":

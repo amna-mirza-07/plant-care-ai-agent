@@ -1,4 +1,4 @@
-from flask import Blueprint, g, jsonify, make_response, request, send_from_directory
+from flask import Blueprint, g, jsonify, make_response, redirect, request, send_from_directory
 
 from models.plant import Plant
 from models.plant_activity import PlantActivity
@@ -12,9 +12,11 @@ from services.monitoring_service import (
 )
 from services.photo_service import (
     delete_plant_photo,
+    get_signed_photo_url_for_owner,
     list_plant_photos,
-    resolve_authorized_photo_file,
+    resolve_authorized_photo_target,
     save_plant_photo,
+    serialize_photo_for_owner,
 )
 from services.plant_service import (
     complete_garden_onboarding,
@@ -265,7 +267,7 @@ def get_plant_monitoring_route(plant_id: int):
                 "success": True,
                 "plant": plant.to_dict(),
                 **monitoring_payload,
-                "photos": [p.to_dict() for p in photos],
+                "photos": [serialize_photo_for_owner(p) for p in photos],
                 "activities": [a.to_dict() for a in activities],
             }
         ),
@@ -333,7 +335,7 @@ def upload_plant_photo_route(plant_id: int):
         jsonify(
             {
                 "success": True,
-                "photo": photo.to_dict(),
+                "photo": serialize_photo_for_owner(photo),
                 "plant": plant.to_dict(),
                 "vision_analyzed": False,
             }
@@ -351,8 +353,27 @@ def list_plant_photos_route(plant_id: int):
             {
                 "success": True,
                 "plant_id": plant_id,
-                "photos": [p.to_dict() for p in photos],
+                "photos": [serialize_photo_for_owner(p) for p in photos],
                 "count": len(photos),
+            }
+        ),
+        200,
+    )
+
+
+@garden_bp.get("/plants/<int:plant_id>/photos/<int:photo_id>/signed-url")
+@login_required
+def get_plant_photo_signed_url_route(plant_id: int, photo_id: int):
+    signed_url, expires_in = get_signed_photo_url_for_owner(
+        plant_id, photo_id, g.current_user.id
+    )
+    return (
+        jsonify(
+            {
+                "success": True,
+                "photo_id": photo_id,
+                "signed_url": signed_url,
+                "expires_in": expires_in,
             }
         ),
         200,
@@ -377,7 +398,12 @@ def delete_plant_photo_route(plant_id: int, photo_id: int):
 @garden_bp.get("/uploads/<path:filename>")
 def serve_garden_upload(filename: str):
     user_id = get_request_user_id()
-    upload_dir, photo = resolve_authorized_photo_file(filename, user_id=user_id)
+    upload_dir, photo, signed_url = resolve_authorized_photo_target(filename, user_id=user_id)
+    if signed_url is not None:
+        response = make_response(redirect(signed_url, code=302))
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
     response = make_response(
         send_from_directory(
             str(upload_dir),

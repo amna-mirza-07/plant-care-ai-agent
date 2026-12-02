@@ -19,6 +19,7 @@ from services.monitoring_service import (
     SOIL_CONDITION_LABELS,
     SUNLIGHT_LABELS,
 )
+from services.photo_service import cleanup_photo_assets  # noqa: E402
 from services.validation import (
     ValidationError,
     derive_plant_status,
@@ -434,8 +435,19 @@ def delete_plant(
             db.session.get(Plant, plant_id), user_id
         )
     deleted_id = plant.id
+    photo_snapshots = [
+        {
+            "storage_provider": p.storage_provider or "local",
+            "storage_bucket": p.storage_bucket,
+            "storage_path": p.storage_path,
+            "filename": p.filename,
+        }
+        for p in plant.photos
+    ]
     db.session.delete(plant)
     db.session.commit()
+    if photo_snapshots:
+        cleanup_photo_assets(photo_snapshots)
     return deleted_id
 
 

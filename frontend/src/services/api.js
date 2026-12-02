@@ -3,11 +3,11 @@ import axios from 'axios';
 function resolveApiBaseUrl() {
   const configured = (import.meta.env.VITE_API_BASE_URL || '').trim();
   if (configured) {
-    if (typeof window !== 'undefined' && /^https?:\/\//i.test(configured)) {
+    if (import.meta.env.DEV && typeof window !== 'undefined' && /^https?:\/\//i.test(configured)) {
       try {
         const parsed = new URL(configured);
         const pageHost = window.location.hostname;
-        const devHosts = new Set(['localhost', '127.0.0.1', '192.168.0.110']);
+        const devHosts = new Set(['localhost', '127.0.0.1']);
         if (
           pageHost &&
           parsed.hostname !== pageHost &&
@@ -28,10 +28,7 @@ function resolveApiBaseUrl() {
   if (import.meta.env.DEV) {
     return '/api';
   }
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return `${window.location.protocol}//${window.location.hostname}:5000/api`;
-  }
-  return 'http://192.168.0.110:5000/api';
+  return '/api';
 }
 
 const API_BASE_URL = resolveApiBaseUrl();

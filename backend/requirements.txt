@@ -7,3 +7,5 @@ numpy
 pandas
 requests
 gunicorn
+psycopg2-binary
+supabase>=2.15.2
